@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.maurosergio_glitch.twa",
+        "sha256_cert_fingerprints": ["D2:1B:44:37:AF:44:20:D6:D8:70:61:B2:9A:2D:FD:2B:00:9F:75:E0:CE:23:A0:29:45:A8:33:AA:F5:7A:8F:2D"]
+      }
+    }]
