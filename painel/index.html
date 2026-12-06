@@ -137,6 +137,17 @@
   .ph-list img { display: block; width: 100%; max-height: 260px; object-fit: cover; }
   .ph-empty { font-size: 12px; color: var(--ink2); padding: 18px 8px; text-align: center; border: 1px dashed var(--axis); border-radius: 8px; }
   .cam { color: var(--ink2); font-size: 12px; white-space: nowrap; }
+  .gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  .gcard { border: 1px solid var(--ring); border-radius: 10px; overflow: hidden; cursor: pointer; background: var(--surface); }
+  .gcard:hover { border-color: var(--axis); }
+  .gpair { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; background: var(--ring); }
+  .gpair figure { margin: 0; position: relative; background: var(--plane); aspect-ratio: 4 / 3; }
+  .gpair img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .gpair figcaption { position: absolute; left: 6px; top: 6px; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: rgba(0,0,0,.6); color: #fff; }
+  .gpair .noimg { display: flex; align-items: center; justify-content: center; height: 100%; font-size: 12px; color: var(--ink2); }
+  .gmeta { padding: 8px 10px; font-size: 12px; }
+  .gmeta b { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gmeta span { color: var(--ink2); }
   @media (max-width: 560px) {
     .photos { grid-template-columns: 1fr; }
     .hrow { grid-template-columns: 100px 1fr 40px; }
@@ -261,6 +272,12 @@
       </div>
     </div>
 
+    <div class="card" style="margin-bottom:12px">
+      <h2>Antes e depois</h2>
+      <div class="sub">Relatos do período com foto do problema e foto depois de resolvido (mais recentes primeiro) — clique para ver os detalhes</div>
+      <div id="gallery"></div>
+    </div>
+
     <div class="card">
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
         <div style="flex:1"><h2>Relatos</h2><div class="sub" id="table-sub">—</div></div>
@@ -330,7 +347,7 @@
   // ---------- Datas ----------
   const today0 = () => { const d = new Date(); d.setHours(0,0,0,0); return d; };
   const parseISO = (s) => { if (!s) return null; const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s); return m ? new Date(+m[1], +m[2]-1, +m[3]) : null; };
-  const br = (s) => { const d = parseISO(s); return d ? d.toLocaleDateString('pt-BR') : '—'; };
+  const br = (s) => { if (!s) return '—'; const d = parseISO(s); if (d) return d.toLocaleDateString('pt-BR'); return String(s).trim() || '—'; };
   const isLate = (o) => { const d = parseISO(o.deadline); return !!d && d < today0() && !CLOSED.has(o.status); };
 
   // ---------- Auth ----------
@@ -471,6 +488,7 @@
     renderMatrix(rows);
     renderLate(rows);
     renderTable(rows);
+    renderGallery(rows);
   }
 
   function tile(k, v, s) { return `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s || '&nbsp;'}</div></div>`; }
@@ -594,6 +612,36 @@
     const a2 = arr(o.fotos_antes), d2 = o.foto_depois || '';
     return { bucket: 'fotos', antes: a2, depois: d2 ? [d2] : [] };
   }
+  let galleryToken = 0;
+  async function renderGallery(rows) {
+    const el = $('gallery'); const my = ++galleryToken;
+    const withPhotos = rows.filter(o => { const pi = photoInfo(o); return pi.antes.length || pi.depois.length; })
+      .sort((a, b) => { const pa = photoInfo(a).depois.length, pb = photoInfo(b).depois.length; if (pa !== pb) return pb - pa;
+        return String(b.occurred_at || '').localeCompare(String(a.occurred_at || '')); })
+      .slice(0, 6);
+    if (!withPhotos.length) { el.innerHTML = '<div class="empty">Nenhum relato com foto no período selecionado.</div>'; return; }
+    const card = (o, urls) => { const pi = photoInfo(o); const a = pi.antes[0], d = pi.depois[0];
+      const fig = (lab, pth) => `<figure>${pth && urls[pi.bucket + '|' + pth] ? `<img src="${esc(urls[pi.bucket + '|' + pth])}" alt="${lab}" loading="lazy">` : `<div class="noimg">${pth ? 'Carregando…' : (lab === 'Antes' ? 'Sem foto' : 'Ainda não resolvido')}</div>`}<figcaption>${lab}</figcaption></figure>`;
+      return `<div class="gcard" data-id="${esc(o.id)}"><div class="gpair">${fig('Antes', a)}${fig('Depois', d)}</div>
+        <div class="gmeta"><b>${esc(o.title || o.description || 'Relato')}</b><span>${br(o.occurred_at)} · ${esc(o.location || o.sector || '—')} · ${esc(o.status || '—')}</span></div></div>`; };
+    el.innerHTML = '<div class="gal">' + withPhotos.map(o => card(o, {})).join('') + '</div>';
+    const byBucket = {};
+    withPhotos.forEach(o => { const pi = photoInfo(o); [pi.antes[0], pi.depois[0]].filter(Boolean).forEach(pth => (byBucket[pi.bucket] = byBucket[pi.bucket] || []).push(pth)); });
+    const urls = {};
+    for (const [bucket, paths] of Object.entries(byBucket)) {
+      try { const { data } = await sb.storage.from(bucket).createSignedUrls(paths, 3600);
+        (data || []).forEach(d => { if (d && d.signedUrl && !d.error) urls[bucket + '|' + d.path] = d.signedUrl; }); } catch (_) {}
+    }
+    if (my !== galleryToken) return;
+    el.innerHTML = '<div class="gal">' + withPhotos.map(o => card(o, urls)).join('') + '</div>';
+  }
+  document.addEventListener('click', (e) => {
+    const g = e.target.closest('.gcard'); if (!g) return;
+    const tr = document.querySelector(`#table tr.click[data-id="${CSS.escape(g.dataset.id)}"]`);
+    if (tr) { tr.click(); return; }
+    openDetail(g.dataset.id);
+  });
+
   function photoCount(o) {
     const pi = photoInfo(o); const a = pi.antes.length; const d = pi.depois.length;
     if (!a && !d) return '—';
@@ -627,7 +675,10 @@
   // Detalhe
   document.addEventListener('click', (e) => {
     const tr = e.target.closest('tr.click'); if (!tr) return;
-    const o = all.find(x => String(x.id) === tr.dataset.id); if (!o) return;
+    openDetail(tr.dataset.id);
+  });
+  function openDetail(id) {
+    const o = all.find(x => String(x.id) === String(id)); if (!o) return;
     const yes = (b) => b ? 'Sim' : 'Não';
     const valid = (ok, name) => ok ? ('Validado' + (name ? ' — ' + name : '')) : 'Pendente';
     const f = [
@@ -648,7 +699,7 @@
     $('detail-body').innerHTML = f.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v || '—')}</dd>`).join('');
     $('detail').showModal();
     loadPhotos(o);
-  });
+  }
 
   async function loadPhotos(o) {
     const box = $('detail-photos');
