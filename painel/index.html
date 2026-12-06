@@ -629,16 +629,21 @@
     const tr = e.target.closest('tr.click'); if (!tr) return;
     const o = all.find(x => String(x.id) === tr.dataset.id); if (!o) return;
     const yes = (b) => b ? 'Sim' : 'Não';
+    const valid = (ok, name) => ok ? ('Validado' + (name ? ' — ' + name : '')) : 'Pendente';
     const f = [
-      ['Data', br(o.occurred_at)], ['Relato / perigo', o.title], ['Descrição', o.description],
+      ['Data', br(o.occurred_at) + (o.occurred_time ? ' às ' + o.occurred_time : '')], ['Relato / perigo', o.title], ['Descrição', o.description],
       ['Tipo', o.type], ['Nível (Bird)', levelName(o.level)], ['Grau de risco', o.risk],
       ['Probabilidade × Severidade', o.probability && o.severity ? `${o.probability} × ${o.severity} = ${o.score ?? o.probability * o.severity}` : '—'],
-      ['Causa', o.cause], ['Situação encontrada', o.situation], ['Setor', o.sector], ['Local', o.location],
+      ['Causa', o.cause], ['Categoria da causa (6M)', o.cause_category], ['Causa secundária', o.secondary_cause],
+      ['Situação encontrada', o.situation], ['Condição climática', o.climate], ['Setor', o.sector], ['Local', o.location],
       ['Colaborador', o.collaborator], ['Responsável', o.responsible], ['Setor responsável', o.responsible_sector],
-      ['Status', o.status], ['Prazo', br(o.deadline) + (isLate(o) ? ' (atrasado)' : '')], ['Avaliação de eficácia', o.effectiveness],
-      ['Validação do supervisor', yes(o.supervisor_validation)], ['Validação do EHS', yes(o.ehs_validation)], ['Evidência (foto)', yes(o.evidence)],
-      ['Nº no aparelho', o.local_id ?? '—']
-    ];
+      ['Status', o.status], ['Prazo', br(o.deadline) + (isLate(o) ? ' (atrasado)' : '')], ['Data de conclusão', o.completed_at ? br(o.completed_at) : ''],
+      ['Ação imediata', o.immediate_action], ['Ação preventiva', o.preventive_action], ['Descrição da solução', o.solution_description],
+      ['Observações', o.action_notes], ['Avaliação de eficácia', o.effectiveness],
+      ['Validação do supervisor', valid(o.supervisor_validation, o.supervisor_validator_name)],
+      ['Validação do EHS', valid(o.ehs_validation, o.ehs_validator_name)], ['Evidência (foto)', yes(o.evidence)],
+      ['Aparelho', o.device_name], ['Nº no aparelho', o.local_id ?? '—']
+    ].filter(([k, v]) => !(['Categoria da causa (6M)','Causa secundária','Condição climática','Data de conclusão','Observações','Aparelho'].includes(k) && !v));
     $('detail-title').textContent = o.title || 'Relato';
     $('detail-body').innerHTML = f.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v || '—')}</dd>`).join('');
     $('detail').showModal();
@@ -667,10 +672,10 @@
   // CSV (filtros atuais) — abre no Excel
   $('btn-csv').addEventListener('click', () => {
     const rows = all.filter(baseFilter).filter(inPeriod);
-    const head = ['Data','Relato','Descrição','Tipo','Nível','Risco','Probabilidade','Severidade','Score','Causa','Situação','Setor','Local','Colaborador','Responsável','Setor responsável','Status','Prazo','Atrasado','Eficácia','Validação supervisor','Validação EHS','Evidência'];
+    const head = ['Data','Hora','Relato','Descrição','Tipo','Nível','Risco','Probabilidade','Severidade','Score','Causa','Categoria 6M','Causa secundária','Situação','Clima','Setor','Local','Colaborador','Responsável','Setor responsável','Status','Prazo','Atrasado','Conclusão','Ação imediata','Ação preventiva','Solução','Observações','Eficácia','Validação supervisor','Validador supervisor','Validação EHS','Validador EHS','Evidência','Aparelho'];
     const cell = (v) => { const s = String(v ?? '').replace(/\r?\n/g, ' '); return /[;"]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const yes = (b) => b ? 'Sim' : 'Não';
-    const lines = [head.join(';')].concat(rows.map(o => [br(o.occurred_at), o.title, o.description, o.type, levelName(o.level), o.risk, o.probability, o.severity, o.score, o.cause, o.situation, o.sector, o.location, o.collaborator, o.responsible, o.responsible_sector, o.status, br(o.deadline), yes(isLate(o)), o.effectiveness, yes(o.supervisor_validation), yes(o.ehs_validation), yes(o.evidence)].map(cell).join(';')));
+    const lines = [head.join(';')].concat(rows.map(o => [br(o.occurred_at), o.occurred_time, o.title, o.description, o.type, levelName(o.level), o.risk, o.probability, o.severity, o.score, o.cause, o.cause_category, o.secondary_cause, o.situation, o.climate, o.sector, o.location, o.collaborator, o.responsible, o.responsible_sector, o.status, br(o.deadline), yes(isLate(o)), o.completed_at ? br(o.completed_at) : '', o.immediate_action, o.preventive_action, o.solution_description, o.action_notes, o.effectiveness, yes(o.supervisor_validation), o.supervisor_validator_name, yes(o.ehs_validation), o.ehs_validator_name, yes(o.evidence), o.device_name].map(cell).join(';')));
     const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
     a.download = `painel-sst-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
