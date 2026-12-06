@@ -285,14 +285,15 @@
   const nf = new Intl.NumberFormat('pt-BR');
   const pf = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
 
+  // Mesmos 5 níveis da Pirâmide de Bird do aplicativo (Fatal e Grave juntos no topo)
   const LEVELS = [
-    { id: 'Fatal',     label: 'Fatal',                         color: '#7a1414' },
-    { id: 'Grave',     label: 'Grave (com afastamento)',       color: '#b42323' },
-    { id: 'Sérias',    label: 'Sérias (sem afastamento)',      color: '#dc3c3d' },
-    { id: 'Moderadas', label: 'Moderadas (dano material)',     color: '#e8743b' },
-    { id: 'Leves',     label: 'Leves (quase acidente)',        color: '#c98a00' },
-    { id: 'Desvios',   label: 'Desvios (condições e atos)',    color: '#5b7083' }
+    { ids: ['Fatal', 'Grave'], code: 'N1', label: 'Acidente Grave / Fatalidade', color: '#b42323' },
+    { ids: ['Sérias'],         code: 'N2', label: 'Acidente Leve (Com lesão)',   color: '#dc3c3d' },
+    { ids: ['Moderadas'],      code: 'N3', label: 'Dano Material (Sem lesão)',   color: '#e8743b' },
+    { ids: ['Leves'],          code: 'N4', label: 'Incidente / Quase Acidente',  color: '#c98a00' },
+    { ids: ['Desvios'],        code: 'N5', label: 'Atos e Condições Inseguras',  color: '#5b7083' }
   ];
+  const levelName = (lv) => { const l = LEVELS.find(x => x.ids.includes(lv)); return l ? l.label : (lv || '—'); };
   const RISKS = [
     { id: 'CRÍTICO', color: 'var(--critical)', icon: '▲' },
     { id: 'ALTO',    color: 'var(--serious)',  icon: '◆' },
@@ -484,15 +485,15 @@
   }
 
   function renderPyramid(rows) {
-    const counts = LEVELS.map(l => rows.filter(o => o.level === l.id).length);
+    const counts = LEVELS.map(l => rows.filter(o => l.ids.includes(o.level)).length);
     const total = counts.reduce((a, b) => a + b, 0);
     if (!total) { $('pyramid').innerHTML = '<div class="empty">Nenhum registro no período selecionado.</div>'; return; }
     // Largura em formato de pirâmide (topo estreito), independente da quantidade; a quantidade aparece no número.
-    const widths = [22, 36, 50, 64, 80, 100];
+    const widths = [42, 56, 70, 85, 100];
     $('pyramid').innerHTML = '<div class="pyr">' + LEVELS.map((l, i) => {
       const c = counts[i]; const p = total ? c * 100 / total : 0;
       return `<div class="prow" data-tip="<b>${esc(l.label)}</b><br>${nf.format(c)} relato(s) · ${pf.format(p)}%">
-        <div class="ptrack"><div class="pfill" style="width:${widths[i]}%;background:${l.color};opacity:${c ? 1 : .35}">${esc(l.id)}</div></div>
+        <div class="ptrack"><div class="pfill" style="width:${widths[i]}%;background:${l.color};opacity:${c ? 1 : .35}">${esc(l.code + ' · ' + l.label)}</div></div>
         <div class="pnum"><b>${nf.format(c)}</b> <span style="color:var(--ink2)">${pf.format(p)}%</span></div>
       </div>`;
     }).join('') + '</div>';
@@ -588,7 +589,7 @@
     $('table').innerHTML = `<thead><tr>${COLS.map(([k, l]) => `<th data-k="${k}">${l}${sortKey === k ? (sortDir > 0 ? ' ↑' : ' ↓') : ''}</th>`).join('')}</tr></thead><tbody>${
       slice.length ? slice.map(o => `<tr class="click" data-id="${esc(o.id)}">
         <td>${br(o.occurred_at)}</td><td>${esc(o.title || '—')}</td><td>${esc(o.location || '—')}</td><td>${esc(o.sector || '—')}</td>
-        <td>${esc(o.level || '—')}</td><td>${riskTag(o.risk)}</td><td>${esc(o.status || '—')}</td><td>${esc(o.responsible || '—')}</td>
+        <td>${esc(levelName(o.level))}</td><td>${riskTag(o.risk)}</td><td>${esc(o.status || '—')}</td><td>${esc(o.responsible || '—')}</td>
         <td class="${isLate(o) ? 'late' : ''}">${br(o.deadline)}</td></tr>`).join('')
       : `<tr><td colspan="${COLS.length}" class="empty">Nenhum relato com os filtros atuais.</td></tr>`}</tbody>`;
     $('pager').innerHTML = pages > 1 ? `<button class="btn" id="pg-prev" ${page ? '' : 'disabled'}>Anterior</button><span>Página ${page + 1} de ${pages}</span><button class="btn" id="pg-next" ${page < pages - 1 ? '' : 'disabled'}>Próxima</button>` : '';
@@ -607,7 +608,7 @@
     const yes = (b) => b ? 'Sim' : 'Não';
     const f = [
       ['Data', br(o.occurred_at)], ['Relato / perigo', o.title], ['Descrição', o.description],
-      ['Tipo', o.type], ['Nível (Bird)', o.level], ['Grau de risco', o.risk],
+      ['Tipo', o.type], ['Nível (Bird)', levelName(o.level)], ['Grau de risco', o.risk],
       ['Probabilidade × Severidade', o.probability && o.severity ? `${o.probability} × ${o.severity} = ${o.score ?? o.probability * o.severity}` : '—'],
       ['Causa', o.cause], ['Situação encontrada', o.situation], ['Setor', o.sector], ['Local', o.location],
       ['Colaborador', o.collaborator], ['Responsável', o.responsible], ['Setor responsável', o.responsible_sector],
@@ -627,7 +628,7 @@
     const head = ['Data','Relato','Descrição','Tipo','Nível','Risco','Probabilidade','Severidade','Score','Causa','Situação','Setor','Local','Colaborador','Responsável','Setor responsável','Status','Prazo','Atrasado','Eficácia','Validação supervisor','Validação EHS','Evidência'];
     const cell = (v) => { const s = String(v ?? '').replace(/\r?\n/g, ' '); return /[;"]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const yes = (b) => b ? 'Sim' : 'Não';
-    const lines = [head.join(';')].concat(rows.map(o => [br(o.occurred_at), o.title, o.description, o.type, o.level, o.risk, o.probability, o.severity, o.score, o.cause, o.situation, o.sector, o.location, o.collaborator, o.responsible, o.responsible_sector, o.status, br(o.deadline), yes(isLate(o)), o.effectiveness, yes(o.supervisor_validation), yes(o.ehs_validation), yes(o.evidence)].map(cell).join(';')));
+    const lines = [head.join(';')].concat(rows.map(o => [br(o.occurred_at), o.title, o.description, o.type, levelName(o.level), o.risk, o.probability, o.severity, o.score, o.cause, o.situation, o.sector, o.location, o.collaborator, o.responsible, o.responsible_sector, o.status, br(o.deadline), yes(isLate(o)), o.effectiveness, yes(o.supervisor_validation), yes(o.ehs_validation), yes(o.evidence)].map(cell).join(';')));
     const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
     a.download = `painel-sst-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
