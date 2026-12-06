@@ -564,7 +564,7 @@
       h += `<div class="rh">${PL[p - 1]}</div>`;
       for (let s = 1; s <= 4; s++) {
         const v = grid[p - 1][s - 1]; const [bg, fg] = shade(v); const sc = p * s;
-        h += `<div class="cell" style="background:${bg};color:${fg}" data-tip="Probabilidade ${p} × Severidade ${s} = score ${sc} (${band(sc)})<br><b>${nf.format(v)}</b> relato(s)">${nf.format(v)}<small>score ${sc}</small></div>`;
+        h += `<div class="cell" style="background:${bg};color:${fg}" data-tip="Probabilidade ${p} × Severidade ${s} = score ${sc}<br><b>${nf.format(v)}</b> relato(s)">${nf.format(v)}<small>score ${sc}</small></div>`;
       }
     }
     $('matrix').innerHTML = h + '</div>';
@@ -585,14 +585,23 @@
     ['occurred_at', 'Data'], ['title', 'Relato'], ['location', 'Local'], ['sector', 'Setor'],
     ['level', 'Nível'], ['risk', 'Risco'], ['status', 'Status'], ['responsible', 'Responsável'], ['deadline', 'Prazo'], ['_fotos', 'Fotos']
   ];
+  // Fotos: o app grava em photos_paths / after_photo_path no bucket "occurrence-photos".
+  // (fotos_antes / foto_depois no bucket "fotos" ficam como alternativa.)
+  function photoInfo(o) {
+    const arr = (v) => Array.isArray(v) ? v.filter(Boolean) : (typeof v === 'string' && v ? v.split('|||').map(x => x.trim()).filter(Boolean) : []);
+    const a1 = arr(o.photos_paths), d1 = o.after_photo_path || '';
+    if (a1.length || d1) return { bucket: 'occurrence-photos', antes: a1, depois: d1 ? [d1] : [] };
+    const a2 = arr(o.fotos_antes), d2 = o.foto_depois || '';
+    return { bucket: 'fotos', antes: a2, depois: d2 ? [d2] : [] };
+  }
   function photoCount(o) {
-    const a = Array.isArray(o.fotos_antes) ? o.fotos_antes.length : 0; const d = o.foto_depois ? 1 : 0;
+    const pi = photoInfo(o); const a = pi.antes.length; const d = pi.depois.length;
     if (!a && !d) return '—';
     return [a ? `${a} antes` : '', d ? 'depois' : ''].filter(Boolean).join(' · ');
   }
   function renderTable(rows) {
     const sorted = [...rows].sort((a, b) => {
-      const val = (o) => sortKey === '_fotos' ? ((o.fotos_antes || []).length + (o.foto_depois ? 1 : 0)) : o[sortKey];
+      const val = (o) => { if (sortKey !== '_fotos') return o[sortKey]; const pi = photoInfo(o); return pi.antes.length + pi.depois.length; };
       const x = val(a) ?? '', y = val(b) ?? '';
       return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'pt-BR')) * sortDir;
     });
@@ -638,8 +647,7 @@
 
   async function loadPhotos(o) {
     const box = $('detail-photos');
-    const antes = Array.isArray(o.fotos_antes) ? o.fotos_antes.filter(Boolean) : [];
-    const depois = o.foto_depois ? [o.foto_depois] : [];
+    const pi = photoInfo(o); const antes = pi.antes, depois = pi.depois;
     const col = (title, list, urls) => `<div><h3>${title}</h3>${list.length
       ? '<div class="ph-list">' + list.map(pth => urls[pth]
           ? `<a href="${esc(urls[pth])}" target="_blank" rel="noopener" title="Abrir foto em tamanho real"><img src="${esc(urls[pth])}" alt="${esc(title)}" loading="lazy"></a>`
@@ -649,7 +657,7 @@
     box.innerHTML = '<div class="ph-empty" style="grid-column:1/-1">Carregando fotos…</div>';
     const urls = {};
     try {
-      const { data } = await sb.storage.from('fotos').createSignedUrls([...antes, ...depois], 3600);
+      const { data } = await sb.storage.from(pi.bucket).createSignedUrls([...antes, ...depois], 3600);
       (data || []).forEach(d => { if (d && d.signedUrl && !d.error) urls[d.path] = d.signedUrl; });
     } catch (_) {}
     if ($('detail').open) box.innerHTML = col('Antes', antes, urls) + col('Depois', depois, urls);
