@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Painel SST — Foco na Prevenção</title>
+<link rel="icon" href="../icons/icon-192.png">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --surface: #ffffff; --plane: #f4f5f7; --ink: #191919; --ink2: #666666;
+    --grid: #e7e7e7; --axis: #c2c2c2; --ring: rgba(11,11,11,0.10);
+    --accent: #257de0; --accent-ink: #ffffff;
+    --good: #0aac23; --warning: #fbb315; --serious: #f18a59; --critical: #dc3c3d;
+    --seq1: #dbe9fb; --seq2: #a9cbf3; --seq3: #6ea6ea; --seq4: #257de0; --seq5: #1757ac;
+    --bar: #257de0; --muted-bar: #c2c2c2;
+    --shadow: 0 1px 2px rgba(0,0,0,.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --surface: #191919; --plane: #0b0b0b; --ink: #efefef; --ink2: #9c9c9c;
+      --grid: #303030; --axis: #474747; --ring: rgba(255,255,255,0.10);
+      --accent: #338ced; --bar: #338ced; --muted-bar: #474747;
+      --seq1: #1d2b3d; --seq2: #1f4673; --seq3: #2563a8; --seq4: #338ced; --seq5: #8fc0f5;
+      --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--plane); color: var(--ink); }
+  button, input, select { font: inherit; color: inherit; }
+  .hidden { display: none !important; }
+
+  /* Login */
+  #login { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+  .login-card { width: 100%; max-width: 380px; background: var(--surface); border: 1px solid var(--ring); border-radius: 14px; padding: 28px; box-shadow: var(--shadow); }
+  .login-card h1 { font-size: 20px; margin: 0 0 4px; }
+  .login-card p { margin: 0 0 20px; color: var(--ink2); }
+  label { display: block; font-size: 13px; color: var(--ink2); margin: 12px 0 4px; }
+  input[type=email], input[type=password], input[type=search], select {
+    width: 100%; padding: 9px 11px; border: 1px solid var(--axis); border-radius: 8px; background: var(--surface);
+  }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 8px; border: 1px solid var(--axis); background: var(--surface); cursor: pointer; }
+  .btn:hover { background: var(--plane); }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); width: 100%; justify-content: center; margin-top: 18px; font-weight: 600; }
+  .btn-primary:hover { filter: brightness(1.07); background: var(--accent); }
+  .msg { margin-top: 12px; font-size: 13px; color: var(--critical); min-height: 18px; }
+  .hint { margin-top: 14px; font-size: 12px; color: var(--ink2); }
+
+  /* App */
+  header { position: sticky; top: 0; z-index: 5; background: var(--surface); border-bottom: 1px solid var(--ring); }
+  .bar { max-width: 1280px; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .brand { font-weight: 700; font-size: 16px; }
+  .brand small { display: block; font-weight: 400; color: var(--ink2); font-size: 12px; }
+  .spacer { flex: 1; }
+  .live { font-size: 12px; color: var(--ink2); display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--axis); }
+  .dot.on { background: var(--good); }
+  main { max-width: 1280px; margin: 0 auto; padding: 16px 20px 40px; }
+  .filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; margin-bottom: 16px; }
+  .filters > div { min-width: 150px; }
+  .filters .grow { flex: 1; min-width: 200px; }
+  .filters label { margin-top: 0; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .tile { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow); }
+  .tile .k { font-size: 12px; color: var(--ink2); }
+  .tile .v { font-size: 28px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .tile .s { font-size: 12px; color: var(--ink2); }
+  .tile .flag { display: inline-flex; align-items: center; gap: 4px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .card { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 16px; box-shadow: var(--shadow); min-width: 0; }
+  .card h2 { font-size: 15px; margin: 0; }
+  .card .sub { font-size: 12px; color: var(--ink2); margin: 2px 0 12px; }
+  .empty { color: var(--ink2); font-size: 13px; padding: 20px 0; text-align: center; }
+
+  /* Horizontal bars */
+  .hbars { display: grid; gap: 8px; }
+  .hrow { display: grid; grid-template-columns: 150px 1fr 48px; align-items: center; gap: 8px; font-size: 13px; }
+  .hrow .lab { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+  .hrow .track { height: 18px; position: relative; }
+  .hrow .fill { height: 100%; border-radius: 0 4px 4px 0; min-width: 2px; }
+  .hrow .num { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
+  .badge { display: inline-flex; align-items: center; gap: 5px; }
+  .sw { width: 10px; height: 10px; border-radius: 2px; flex: none; }
+
+  /* Pyramid */
+  .pyr { display: grid; gap: 4px; }
+  .prow { display: grid; grid-template-columns: 1fr 70px; align-items: center; gap: 10px; }
+  .ptrack { display: flex; justify-content: center; }
+  .pfill { height: 30px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; padding: 0 8px; }
+  .pnum { font-variant-numeric: tabular-nums; font-size: 13px; }
+  .pnum b { font-size: 15px; }
+
+  /* Matrix */
+  .matrix { display: grid; grid-template-columns: 90px repeat(4, 1fr); gap: 2px; font-size: 12px; }
+  .matrix .h { color: var(--ink2); text-align: center; padding: 4px; }
+  .matrix .rh { color: var(--ink2); display: flex; align-items: center; }
+  .cell { height: 44px; border-radius: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 600; cursor: default; }
+  .cell small { font-weight: 400; font-size: 10px; opacity: .85; }
+
+  /* Column chart */
+  .cols { display: flex; align-items: flex-end; gap: 2px; height: 180px; border-bottom: 1px solid var(--axis); padding-top: 18px; position: relative; }
+  .col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; position: relative; cursor: default; }
+  .col .c { width: 70%; max-width: 34px; background: var(--bar); border-radius: 4px 4px 0 0; min-height: 0; }
+  .col .cv { font-size: 11px; color: var(--ink2); margin-bottom: 2px; font-variant-numeric: tabular-nums; }
+  .col:hover .c { filter: brightness(1.12); }
+  .xlabs { display: flex; gap: 2px; margin-top: 4px; }
+  .xlabs span { flex: 1; text-align: center; font-size: 11px; color: var(--ink2); }
+
+  /* Table */
+  .tablewrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--ink2); font-weight: 600; padding: 8px; border-bottom: 1px solid var(--axis); white-space: nowrap; cursor: pointer; user-select: none; }
+  td { padding: 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  tr.click { cursor: pointer; }
+  tr.click:hover td { background: var(--plane); }
+  .tag { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .late { color: var(--critical); font-weight: 600; }
+  .pager { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 10px; font-size: 13px; color: var(--ink2); }
+
+  /* Tooltip */
+  #tip { position: fixed; z-index: 50; pointer-events: none; background: var(--ink); color: var(--surface); font-size: 12px; padding: 6px 9px; border-radius: 6px; max-width: 260px; opacity: 0; transition: opacity .08s; }
+
+  /* Detail dialog */
+  dialog { border: 1px solid var(--ring); border-radius: 14px; padding: 0; width: min(640px, 94vw); background: var(--surface); color: var(--ink); }
+  dialog::backdrop { background: rgba(0,0,0,.45); }
+  .dlg-h { padding: 14px 18px; border-bottom: 1px solid var(--grid); display: flex; align-items: center; gap: 10px; }
+  .dlg-b { padding: 14px 18px; max-height: 70vh; overflow: auto; }
+  .kv { display: grid; grid-template-columns: 170px 1fr; gap: 6px 12px; font-size: 13px; }
+  .kv dt { color: var(--ink2); }
+  .kv dd { margin: 0; white-space: pre-wrap; }
+  @media (max-width: 560px) {
+    .hrow { grid-template-columns: 100px 1fr 40px; }
+    .kv { grid-template-columns: 1fr; }
+    .grid2 { grid-template-columns: 1fr; }
+  }
+  @media print {
+    header .bar > :not(.brand), .filters, .pager, #btn-csv { display: none !important; }
+    body { background: #fff; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<section id="login" class="hidden">
+  <form class="login-card" id="login-form" autocomplete="on">
+    <h1>Painel SST</h1>
+    <p>Foco na Prevenção — entre com o mesmo e-mail e senha do aplicativo.</p>
+    <label for="email">E-mail</label>
+    <input id="email" type="email" required autocomplete="username">
+    <label for="password">Senha</label>
+    <input id="password" type="password" required autocomplete="current-password">
+    <button class="btn btn-primary" type="submit" id="btn-login">Entrar</button>
+    <div class="msg" id="login-msg" role="alert"></div>
+    <div class="hint">Cada empresa vê apenas os próprios relatos. Para criar acesso, faça o cadastro no aplicativo com o código da empresa.</div>
+  </form>
+</section>
+
+<!-- APP -->
+<section id="app" class="hidden">
+  <header>
+    <div class="bar">
+      <div class="brand">Painel SST — Foco na Prevenção<small id="company-name">—</small></div>
+      <div class="spacer"></div>
+      <span class="live" title="Atualização automática"><span class="dot" id="live-dot"></span><span id="live-text">Conectando…</span></span>
+      <button class="btn" id="btn-refresh" type="button">Atualizar</button>
+      <button class="btn" id="btn-logout" type="button">Sair</button>
+    </div>
+  </header>
+  <main>
+    <div class="filters">
+      <div>
+        <label for="f-period">Período</label>
+        <select id="f-period">
+          <option value="30">Últimos 30 dias</option>
+          <option value="90" selected>Últimos 90 dias</option>
+          <option value="365">Últimos 12 meses</option>
+          <option value="ano">Este ano</option>
+          <option value="tudo">Tudo</option>
+        </select>
+      </div>
+      <div>
+        <label for="f-risk">Grau de risco</label>
+        <select id="f-risk"><option value="">Todos</option><option>CRÍTICO</option><option>ALTO</option><option>MÉDIO</option><option>BAIXO</option></select>
+      </div>
+      <div>
+        <label for="f-status">Status</label>
+        <select id="f-status"><option value="">Todos (sem cancelados)</option><option>Pendente</option><option>Em tratativa</option><option>Concluído</option><option>Eficaz</option><option>Cancelado</option></select>
+      </div>
+      <div>
+        <label for="f-sector">Setor</label>
+        <select id="f-sector"><option value="">Todos</option></select>
+      </div>
+      <div class="grow">
+        <label for="f-q">Pesquisar</label>
+        <input id="f-q" type="search" placeholder="Local, colaborador, responsável, descrição…">
+      </div>
+    </div>
+
+    <div class="tiles" id="tiles"></div>
+
+    <div class="grid2">
+      <div class="card">
+        <h2>Pirâmide de Bird</h2>
+        <div class="sub">Relatos do período por nível de gravidade (sem cancelados)</div>
+        <div id="pyramid"></div>
+      </div>
+      <div class="card">
+        <h2>Relatos por mês</h2>
+        <div class="sub">Últimos 12 meses (filtros de risco, status, setor e pesquisa aplicados)</div>
+        <div id="monthly"></div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h2>Grau de risco</h2>
+        <div class="sub">Quantidade de relatos por risco</div>
+        <div id="by-risk"></div>
+      </div>
+      <div class="card">
+        <h2>Status das ações</h2>
+        <div class="sub">Situação atual dos relatos</div>
+        <div id="by-status"></div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h2>Setores com mais relatos</h2>
+        <div class="sub">Top 6</div>
+        <div id="by-sector"></div>
+      </div>
+      <div class="card">
+        <h2>Locais com mais relatos</h2>
+        <div class="sub">Top 6</div>
+        <div id="by-location"></div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h2>Matriz de risco (Probabilidade × Severidade)</h2>
+        <div class="sub">Quantidade de relatos em cada combinação — quanto mais escuro, mais relatos</div>
+        <div id="matrix"></div>
+      </div>
+      <div class="card">
+        <h2>Ações atrasadas</h2>
+        <div class="sub">Prazo vencido e ação não concluída</div>
+        <div id="late"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <div style="flex:1"><h2>Relatos</h2><div class="sub" id="table-sub">—</div></div>
+        <button class="btn" id="btn-csv" type="button">Baixar planilha (CSV)</button>
+      </div>
+      <div class="tablewrap"><table id="table"></table></div>
+      <div class="pager" id="pager"></div>
+    </div>
+  </main>
+</section>
+
+<dialog id="detail">
+  <div class="dlg-h"><strong id="detail-title" style="flex:1">Relato</strong><button class="btn" type="button" id="detail-close">Fechar</button></div>
+  <div class="dlg-b"><dl class="kv" id="detail-body"></dl></div>
+</dialog>
+
+<div id="tip" role="tooltip"></div>
+
+<script>
+(() => {
+  // Chave pública (publishable) — feita para ficar no navegador. A segurança vem do login + regras RLS do banco.
+  const SUPABASE_URL = 'https://nryxnztthwjcmzoxjvxq.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_WSwYT-i7MvzvgCjRi5fVlA_S2g5o7q8';
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { persistSession: true, autoRefreshToken: true }
+  });
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const nf = new Intl.NumberFormat('pt-BR');
+  const pf = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+
+  const LEVELS = [
+    { id: 'Fatal',     label: 'Fatal',                         color: '#7a1414' },
+    { id: 'Grave',     label: 'Grave (com afastamento)',       color: '#b42323' },
+    { id: 'Sérias',    label: 'Sérias (sem afastamento)',      color: '#dc3c3d' },
+    { id: 'Moderadas', label: 'Moderadas (dano material)',     color: '#e8743b' },
+    { id: 'Leves',     label: 'Leves (quase acidente)',        color: '#c98a00' },
+    { id: 'Desvios',   label: 'Desvios (condições e atos)',    color: '#5b7083' }
+  ];
+  const RISKS = [
+    { id: 'CRÍTICO', color: 'var(--critical)', icon: '▲' },
+    { id: 'ALTO',    color: 'var(--serious)',  icon: '◆' },
+    { id: 'MÉDIO',   color: 'var(--warning)',  icon: '●' },
+    { id: 'BAIXO',   color: 'var(--good)',     icon: '✓' }
+  ];
+  const STATUSES = ['Pendente', 'Em tratativa', 'Concluído', 'Eficaz', 'Cancelado'];
+  const CLOSED = new Set(['Concluído', 'Eficaz', 'Cancelado']);
+
+  let all = [];
+  let sortKey = 'occurred_at', sortDir = -1, page = 0;
+  const PAGE = 25;
+  let channel = null, pollTimer = null;
+
+  // ---------- Tooltip ----------
+  const tip = $('tip');
+  document.addEventListener('mousemove', (e) => {
+    const t = e.target.closest('[data-tip]');
+    if (!t) { tip.style.opacity = 0; return; }
+    tip.innerHTML = t.getAttribute('data-tip');
+    const x = Math.min(e.clientX + 12, window.innerWidth - tip.offsetWidth - 8);
+    const y = Math.max(8, e.clientY - tip.offsetHeight - 10);
+    tip.style.left = x + 'px'; tip.style.top = y + 'px'; tip.style.opacity = 1;
+  });
+
+  // ---------- Datas ----------
+  const today0 = () => { const d = new Date(); d.setHours(0,0,0,0); return d; };
+  const parseISO = (s) => { if (!s) return null; const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s); return m ? new Date(+m[1], +m[2]-1, +m[3]) : null; };
+  const br = (s) => { const d = parseISO(s); return d ? d.toLocaleDateString('pt-BR') : '—'; };
+  const isLate = (o) => { const d = parseISO(o.deadline); return !!d && d < today0() && !CLOSED.has(o.status); };
+
+  // ---------- Auth ----------
+  async function init() {
+    const { data } = await sb.auth.getSession();
+    if (data.session) await enterApp(); else showLogin();
+    sb.auth.onAuthStateChange((evt) => { if (evt === 'SIGNED_OUT') showLogin(); });
+  }
+  function showLogin() {
+    stopLive();
+    $('app').classList.add('hidden'); $('login').classList.remove('hidden');
+    $('password').value = '';
+  }
+  $('login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('login-msg').textContent = '';
+    $('btn-login').disabled = true; $('btn-login').textContent = 'Entrando…';
+    const { error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('password').value });
+    $('btn-login').disabled = false; $('btn-login').textContent = 'Entrar';
+    if (error) {
+      $('login-msg').textContent = /invalid/i.test(error.message) ? 'E-mail ou senha incorretos.' : 'Não foi possível entrar: ' + error.message;
+      return;
+    }
+    await enterApp();
+  });
+  $('btn-logout').addEventListener('click', async () => { await sb.auth.signOut(); showLogin(); });
+
+  async function enterApp() {
+    $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+    await loadCompany();
+    await loadData();
+    startLive();
+  }
+
+  async function loadCompany() {
+    let name = '';
+    try {
+      const { data } = await sb.from('companies').select('name').limit(1);
+      name = data && data[0] && data[0].name;
+    } catch (_) {}
+    if (!name) {
+      try {
+        const { data: u } = await sb.auth.getUser();
+        const { data: p } = await sb.from('perfis').select('empresa_id').eq('user_id', u.user.id).limit(1);
+        if (p && p[0]) {
+          const { data: e } = await sb.from('empresas').select('nome').eq('id', p[0].empresa_id).limit(1);
+          name = e && e[0] && e[0].nome;
+        }
+      } catch (_) {}
+    }
+    $('company-name').textContent = name || 'Empresa';
+  }
+
+  // ---------- Dados ----------
+  async function loadData() {
+    $('live-text').textContent = 'Atualizando…';
+    const rows = [];
+    const step = 1000;
+    for (let from = 0; ; from += step) {
+      const { data, error } = await sb.from('occurrences').select('*')
+        .order('occurred_at', { ascending: false }).order('created_at', { ascending: false })
+        .range(from, from + step - 1);
+      if (error) {
+        $('live-text').textContent = 'Erro ao carregar';
+        $('tiles').innerHTML = `<div class="card empty">Não foi possível carregar os relatos: ${esc(error.message)}</div>`;
+        return;
+      }
+      rows.push(...data);
+      if (data.length < step) break;
+    }
+    all = rows;
+    fillSectorFilter();
+    render();
+    $('live-text').textContent = 'Atualizado às ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function startLive() {
+    stopLive();
+    channel = sb.channel('occ-live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'occurrences' }, () => debounceReload())
+      .subscribe((status) => { $('live-dot').classList.toggle('on', status === 'SUBSCRIBED'); });
+    pollTimer = setInterval(loadData, 5 * 60 * 1000);
+  }
+  function stopLive() {
+    if (channel) { sb.removeChannel(channel); channel = null; }
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    $('live-dot').classList.remove('on');
+  }
+  let reloadT = null;
+  function debounceReload() { clearTimeout(reloadT); reloadT = setTimeout(loadData, 1200); }
+  $('btn-refresh').addEventListener('click', loadData);
+
+  function fillSectorFilter() {
+    const sel = $('f-sector'); const cur = sel.value;
+    const sectors = [...new Set(all.map(o => (o.sector || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    sel.innerHTML = '<option value="">Todos</option>' + sectors.map(s => `<option>${esc(s)}</option>`).join('');
+    if (sectors.includes(cur)) sel.value = cur;
+  }
+
+  // ---------- Filtros ----------
+  function periodStart() {
+    const v = $('f-period').value; const t = today0();
+    if (v === 'tudo') return null;
+    if (v === 'ano') return new Date(t.getFullYear(), 0, 1);
+    const d = new Date(t); d.setDate(d.getDate() - (+v - 1)); return d;
+  }
+  function baseFilter(o) {
+    const r = $('f-risk').value, st = $('f-status').value, sec = $('f-sector').value;
+    const q = $('f-q').value.trim().toLowerCase();
+    if (r && o.risk !== r) return false;
+    if (st) { if (o.status !== st) return false; }
+    else if (o.status === 'Cancelado') return false;
+    if (sec && (o.sector || '').trim() !== sec) return false;
+    if (q) {
+      const hay = [o.title, o.description, o.location, o.sector, o.collaborator, o.responsible, o.responsible_sector, o.cause, o.situation, o.type].join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }
+  function inPeriod(o) {
+    const s = periodStart(); if (!s) return true;
+    const d = parseISO(o.occurred_at); return !!d && d >= s;
+  }
+  ['f-period','f-risk','f-status','f-sector'].forEach(id => $(id).addEventListener('change', () => { page = 0; render(); }));
+  let qT = null; $('f-q').addEventListener('input', () => { clearTimeout(qT); qT = setTimeout(() => { page = 0; render(); }, 200); });
+
+  // ---------- Render ----------
+  function render() {
+    const base = all.filter(baseFilter);
+    const rows = base.filter(inPeriod);
+    renderTiles(rows);
+    renderPyramid(rows);
+    renderMonthly(base);
+    renderRisk(rows);
+    renderStatus(rows);
+    renderTop(rows, 'sector', 'by-sector');
+    renderTop(rows, 'location', 'by-location');
+    renderMatrix(rows);
+    renderLate(rows);
+    renderTable(rows);
+  }
+
+  function tile(k, v, s) { return `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s || '&nbsp;'}</div></div>`; }
+  function renderTiles(rows) {
+    const total = rows.length;
+    const open = rows.filter(o => o.status === 'Pendente' || o.status === 'Em tratativa').length;
+    const late = rows.filter(isLate).length;
+    const done = rows.filter(o => o.status === 'Concluído' || o.status === 'Eficaz').length;
+    const crit = rows.filter(o => o.risk === 'CRÍTICO' || o.risk === 'ALTO').length;
+    const canc = all.filter(o => o.status === 'Cancelado' && inPeriod(o)).length;
+    const ehs = rows.filter(o => o.ehs_validation).length;
+    const pct = (a) => total ? pf.format(a * 100 / total) + '%' : '—';
+    $('tiles').innerHTML =
+      tile('Relatos no período', nf.format(total), canc ? `${nf.format(canc)} cancelado(s) fora da conta` : '') +
+      tile('Em aberto', nf.format(open), pct(open) + ' do total') +
+      tile('<span class="flag"><span style="color:var(--critical)">▲</span> Atrasados</span>', nf.format(late), 'prazo vencido') +
+      tile('Concluídos / eficazes', nf.format(done), pct(done) + ' do total') +
+      tile('<span class="flag"><span style="color:var(--serious)">◆</span> Risco alto ou crítico</span>', nf.format(crit), pct(crit) + ' do total') +
+      tile('Validados pelo EHS', nf.format(ehs), pct(ehs) + ' do total');
+  }
+
+  function renderPyramid(rows) {
+    const counts = LEVELS.map(l => rows.filter(o => o.level === l.id).length);
+    const total = counts.reduce((a, b) => a + b, 0);
+    if (!total) { $('pyramid').innerHTML = '<div class="empty">Nenhum registro no período selecionado.</div>'; return; }
+    // Largura em formato de pirâmide (topo estreito), independente da quantidade; a quantidade aparece no número.
+    const widths = [22, 36, 50, 64, 80, 100];
+    $('pyramid').innerHTML = '<div class="pyr">' + LEVELS.map((l, i) => {
+      const c = counts[i]; const p = total ? c * 100 / total : 0;
+      return `<div class="prow" data-tip="<b>${esc(l.label)}</b><br>${nf.format(c)} relato(s) · ${pf.format(p)}%">
+        <div class="ptrack"><div class="pfill" style="width:${widths[i]}%;background:${l.color};opacity:${c ? 1 : .35}">${esc(l.id)}</div></div>
+        <div class="pnum"><b>${nf.format(c)}</b> <span style="color:var(--ink2)">${pf.format(p)}%</span></div>
+      </div>`;
+    }).join('') + '</div>';
+  }
+
+  function renderMonthly(base) {
+    const t = today0(); const months = [];
+    for (let i = 11; i >= 0; i--) { const d = new Date(t.getFullYear(), t.getMonth() - i, 1); months.push({ y: d.getFullYear(), m: d.getMonth(), n: 0 }); }
+    base.forEach(o => { const d = parseISO(o.occurred_at); if (!d) return; const b = months.find(x => x.y === d.getFullYear() && x.m === d.getMonth()); if (b) b.n++; });
+    const max = Math.max(1, ...months.map(b => b.n));
+    if (!months.some(b => b.n)) { $('monthly').innerHTML = '<div class="empty">Nenhum relato nos últimos 12 meses.</div>'; return; }
+    const lab = (b) => new Date(b.y, b.m, 1).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
+    const full = (b) => new Date(b.y, b.m, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+    $('monthly').innerHTML = `<div class="cols">${months.map(b =>
+      `<div class="col" data-tip="<b>${esc(full(b))}</b><br>${nf.format(b.n)} relato(s)">
+        ${b.n ? `<span class="cv">${nf.format(b.n)}</span>` : ''}
+        <div class="c" style="height:${b.n * 100 / max}%"></div></div>`).join('')}</div>
+      <div class="xlabs">${months.map(b => `<span>${esc(lab(b))}</span>`).join('')}</div>`;
+  }
+
+  function hbars(items, el, total) {
+    const max = Math.max(1, ...items.map(i => i.n));
+    if (!items.length || !items.some(i => i.n)) { $(el).innerHTML = '<div class="empty">Nenhum registro no período selecionado.</div>'; return; }
+    $(el).innerHTML = '<div class="hbars">' + items.map(i =>
+      `<div class="hrow" data-tip="<b>${esc(i.label)}</b><br>${nf.format(i.n)} relato(s)${total ? ' · ' + pf.format(i.n * 100 / total) + '%' : ''}">
+        <div class="lab">${i.icon ? `<span class="badge"><span style="color:${i.color}">${i.icon}</span>${esc(i.label)}</span>` : esc(i.label)}</div>
+        <div class="track"><div class="fill" style="width:${i.n * 100 / max}%;background:${i.color || 'var(--bar)'}"></div></div>
+        <div class="num">${nf.format(i.n)}</div></div>`).join('') + '</div>';
+  }
+  function renderRisk(rows) {
+    hbars(RISKS.map(r => ({ label: r.id, color: r.color, icon: r.icon, n: rows.filter(o => o.risk === r.id).length })), 'by-risk', rows.length);
+  }
+  function renderStatus(rows) {
+    const st = $('f-status').value;
+    const list = STATUSES.filter(s => s !== 'Cancelado' || st === 'Cancelado');
+    const items = list.map(s => ({ label: s, n: rows.filter(o => o.status === s).length }));
+    const late = rows.filter(isLate).length;
+    items.push({ label: 'Atrasados', n: late, color: 'var(--critical)', icon: '▲' });
+    hbars(items, 'by-status', rows.length);
+  }
+  function renderTop(rows, field, el) {
+    const map = new Map();
+    rows.forEach(o => { const k = (o[field] || '').trim() || 'Não informado'; map.set(k, (map.get(k) || 0) + 1); });
+    const items = [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([label, n]) => ({ label, n }));
+    hbars(items, el, rows.length);
+  }
+
+  function renderMatrix(rows) {
+    const grid = Array.from({ length: 4 }, () => [0, 0, 0, 0]);
+    let n = 0;
+    rows.forEach(o => { const p = o.probability, s = o.severity; if (p >= 1 && p <= 4 && s >= 1 && s <= 4) { grid[p - 1][s - 1]++; n++; } });
+    if (!n) { $('matrix').innerHTML = '<div class="empty">Nenhum relato com probabilidade e severidade no período.</div>'; return; }
+    const max = Math.max(1, ...grid.flat());
+    const shade = (v) => { if (!v) return ['var(--plane)', 'var(--ink2)']; const r = v / max; return r > .75 ? ['var(--seq5)', '#fff'] : r > .5 ? ['var(--seq4)', '#fff'] : r > .25 ? ['var(--seq3)', '#fff'] : ['var(--seq2)', 'var(--ink)']; };
+    const band = (sc) => sc >= 12 ? 'Crítico' : sc >= 9 ? 'Alto' : sc >= 5 ? 'Médio' : 'Baixo';
+    const PL = ['1 Baixa', '2 Média', '3 Alta', '4 Muito alta'];
+    const SL = ['1 Leve', '2 Moderada', '3 Grave', '4 Crítica'];
+    let h = '<div class="matrix"><div class="h" style="text-align:left">Prob. ↓ / Sev. →</div>' + SL.map(s => `<div class="h">${s}</div>`).join('');
+    for (let p = 4; p >= 1; p--) {
+      h += `<div class="rh">${PL[p - 1]}</div>`;
+      for (let s = 1; s <= 4; s++) {
+        const v = grid[p - 1][s - 1]; const [bg, fg] = shade(v); const sc = p * s;
+        h += `<div class="cell" style="background:${bg};color:${fg}" data-tip="Probabilidade ${p} × Severidade ${s} = score ${sc} (${band(sc)})<br><b>${nf.format(v)}</b> relato(s)">${nf.format(v)}<small>score ${sc}</small></div>`;
+      }
+    }
+    $('matrix').innerHTML = h + '</div>';
+  }
+
+  function renderLate(rows) {
+    const late = rows.filter(isLate).sort((a, b) => (a.deadline || '').localeCompare(b.deadline || ''));
+    if (!late.length) { $('late').innerHTML = '<div class="empty"><span style="color:var(--good)">✓</span> Nenhuma ação atrasada.</div>'; return; }
+    const days = (o) => Math.round((today0() - parseISO(o.deadline)) / 86400000);
+    $('late').innerHTML = `<div class="tablewrap"><table><thead><tr><th>Prazo</th><th>Relato</th><th>Responsável</th><th>Risco</th></tr></thead><tbody>${
+      late.slice(0, 8).map(o => `<tr class="click" data-id="${esc(o.id)}"><td class="late">${br(o.deadline)}<br><small>${days(o)} dia(s)</small></td><td>${esc(o.title || o.description || '—')}<br><small style="color:var(--ink2)">${esc(o.location || '')}</small></td><td>${esc(o.responsible || '—')}</td><td>${riskTag(o.risk)}</td></tr>`).join('')
+    }</tbody></table></div>${late.length > 8 ? `<div class="sub" style="margin-top:8px">+ ${late.length - 8} outra(s) na lista de relatos abaixo.</div>` : ''}`;
+  }
+
+  function riskTag(r) { const x = RISKS.find(k => k.id === r); return x ? `<span class="tag"><span style="color:${x.color}">${x.icon}</span>${esc(r)}</span>` : esc(r || '—'); }
+
+  const COLS = [
+    ['occurred_at', 'Data'], ['title', 'Relato'], ['location', 'Local'], ['sector', 'Setor'],
+    ['level', 'Nível'], ['risk', 'Risco'], ['status', 'Status'], ['responsible', 'Responsável'], ['deadline', 'Prazo']
+  ];
+  function renderTable(rows) {
+    const sorted = [...rows].sort((a, b) => {
+      const x = a[sortKey] ?? '', y = b[sortKey] ?? '';
+      return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'pt-BR')) * sortDir;
+    });
+    const pages = Math.max(1, Math.ceil(sorted.length / PAGE));
+    page = Math.min(page, pages - 1);
+    const slice = sorted.slice(page * PAGE, page * PAGE + PAGE);
+    $('table-sub').textContent = `${nf.format(rows.length)} relato(s) com os filtros atuais — clique em um relato para ver os detalhes`;
+    $('table').innerHTML = `<thead><tr>${COLS.map(([k, l]) => `<th data-k="${k}">${l}${sortKey === k ? (sortDir > 0 ? ' ↑' : ' ↓') : ''}</th>`).join('')}</tr></thead><tbody>${
+      slice.length ? slice.map(o => `<tr class="click" data-id="${esc(o.id)}">
+        <td>${br(o.occurred_at)}</td><td>${esc(o.title || '—')}</td><td>${esc(o.location || '—')}</td><td>${esc(o.sector || '—')}</td>
+        <td>${esc(o.level || '—')}</td><td>${riskTag(o.risk)}</td><td>${esc(o.status || '—')}</td><td>${esc(o.responsible || '—')}</td>
+        <td class="${isLate(o) ? 'late' : ''}">${br(o.deadline)}</td></tr>`).join('')
+      : `<tr><td colspan="${COLS.length}" class="empty">Nenhum relato com os filtros atuais.</td></tr>`}</tbody>`;
+    $('pager').innerHTML = pages > 1 ? `<button class="btn" id="pg-prev" ${page ? '' : 'disabled'}>Anterior</button><span>Página ${page + 1} de ${pages}</span><button class="btn" id="pg-next" ${page < pages - 1 ? '' : 'disabled'}>Próxima</button>` : '';
+    if ($('pg-prev')) $('pg-prev').onclick = () => { page--; renderTable(rows); };
+    if ($('pg-next')) $('pg-next').onclick = () => { page++; renderTable(rows); };
+    $('table').querySelectorAll('th').forEach(th => th.onclick = () => {
+      const k = th.dataset.k; if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = k === 'occurred_at' || k === 'deadline' ? -1 : 1; }
+      renderTable(rows);
+    });
+  }
+
+  // Detalhe
+  document.addEventListener('click', (e) => {
+    const tr = e.target.closest('tr.click'); if (!tr) return;
+    const o = all.find(x => String(x.id) === tr.dataset.id); if (!o) return;
+    const yes = (b) => b ? 'Sim' : 'Não';
+    const f = [
+      ['Data', br(o.occurred_at)], ['Relato / perigo', o.title], ['Descrição', o.description],
+      ['Tipo', o.type], ['Nível (Bird)', o.level], ['Grau de risco', o.risk],
+      ['Probabilidade × Severidade', o.probability && o.severity ? `${o.probability} × ${o.severity} = ${o.score ?? o.probability * o.severity}` : '—'],
+      ['Causa', o.cause], ['Situação encontrada', o.situation], ['Setor', o.sector], ['Local', o.location],
+      ['Colaborador', o.collaborator], ['Responsável', o.responsible], ['Setor responsável', o.responsible_sector],
+      ['Status', o.status], ['Prazo', br(o.deadline) + (isLate(o) ? ' (atrasado)' : '')], ['Avaliação de eficácia', o.effectiveness],
+      ['Validação do supervisor', yes(o.supervisor_validation)], ['Validação do EHS', yes(o.ehs_validation)], ['Evidência (foto)', yes(o.evidence)],
+      ['Nº no aparelho', o.local_id ?? '—']
+    ];
+    $('detail-title').textContent = o.title || 'Relato';
+    $('detail-body').innerHTML = f.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v || '—')}</dd>`).join('');
+    $('detail').showModal();
+  });
+  $('detail-close').addEventListener('click', () => $('detail').close());
+
+  // CSV (filtros atuais) — abre no Excel
+  $('btn-csv').addEventListener('click', () => {
+    const rows = all.filter(baseFilter).filter(inPeriod);
+    const head = ['Data','Relato','Descrição','Tipo','Nível','Risco','Probabilidade','Severidade','Score','Causa','Situação','Setor','Local','Colaborador','Responsável','Setor responsável','Status','Prazo','Atrasado','Eficácia','Validação supervisor','Validação EHS','Evidência'];
+    const cell = (v) => { const s = String(v ?? '').replace(/\r?\n/g, ' '); return /[;"]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const yes = (b) => b ? 'Sim' : 'Não';
+    const lines = [head.join(';')].concat(rows.map(o => [br(o.occurred_at), o.title, o.description, o.type, o.level, o.risk, o.probability, o.severity, o.score, o.cause, o.situation, o.sector, o.location, o.collaborator, o.responsible, o.responsible_sector, o.status, br(o.deadline), yes(isLate(o)), o.effectiveness, yes(o.supervisor_validation), yes(o.ehs_validation), yes(o.evidence)].map(cell).join(';')));
+    const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = `painel-sst-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
+
+  init();
+})();
+</script>
+</body>
+</html>
