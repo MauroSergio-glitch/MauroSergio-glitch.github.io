@@ -130,7 +130,15 @@
   .kv { display: grid; grid-template-columns: 170px 1fr; gap: 6px 12px; font-size: 13px; }
   .kv dt { color: var(--ink2); }
   .kv dd { margin: 0; white-space: pre-wrap; }
+  .photos { margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .photos h3 { font-size: 13px; margin: 0 0 6px; color: var(--ink2); font-weight: 600; }
+  .ph-list { display: grid; gap: 6px; }
+  .ph-list a { display: block; border-radius: 8px; overflow: hidden; border: 1px solid var(--ring); background: var(--plane); }
+  .ph-list img { display: block; width: 100%; max-height: 260px; object-fit: cover; }
+  .ph-empty { font-size: 12px; color: var(--ink2); padding: 18px 8px; text-align: center; border: 1px dashed var(--axis); border-radius: 8px; }
+  .cam { color: var(--ink2); font-size: 12px; white-space: nowrap; }
   @media (max-width: 560px) {
+    .photos { grid-template-columns: 1fr; }
     .hrow { grid-template-columns: 100px 1fr 40px; }
     .kv { grid-template-columns: 1fr; }
     .grid2 { grid-template-columns: 1fr; }
@@ -266,7 +274,7 @@
 
 <dialog id="detail">
   <div class="dlg-h"><strong id="detail-title" style="flex:1">Relato</strong><button class="btn" type="button" id="detail-close">Fechar</button></div>
-  <div class="dlg-b"><dl class="kv" id="detail-body"></dl></div>
+  <div class="dlg-b"><div class="photos" id="detail-photos" style="margin:0 0 16px"></div><dl class="kv" id="detail-body"></dl></div>
 </dialog>
 
 <div id="tip" role="tooltip"></div>
@@ -575,11 +583,17 @@
 
   const COLS = [
     ['occurred_at', 'Data'], ['title', 'Relato'], ['location', 'Local'], ['sector', 'Setor'],
-    ['level', 'Nível'], ['risk', 'Risco'], ['status', 'Status'], ['responsible', 'Responsável'], ['deadline', 'Prazo']
+    ['level', 'Nível'], ['risk', 'Risco'], ['status', 'Status'], ['responsible', 'Responsável'], ['deadline', 'Prazo'], ['_fotos', 'Fotos']
   ];
+  function photoCount(o) {
+    const a = Array.isArray(o.fotos_antes) ? o.fotos_antes.length : 0; const d = o.foto_depois ? 1 : 0;
+    if (!a && !d) return '—';
+    return [a ? `${a} antes` : '', d ? 'depois' : ''].filter(Boolean).join(' · ');
+  }
   function renderTable(rows) {
     const sorted = [...rows].sort((a, b) => {
-      const x = a[sortKey] ?? '', y = b[sortKey] ?? '';
+      const val = (o) => sortKey === '_fotos' ? ((o.fotos_antes || []).length + (o.foto_depois ? 1 : 0)) : o[sortKey];
+      const x = val(a) ?? '', y = val(b) ?? '';
       return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'pt-BR')) * sortDir;
     });
     const pages = Math.max(1, Math.ceil(sorted.length / PAGE));
@@ -590,7 +604,7 @@
       slice.length ? slice.map(o => `<tr class="click" data-id="${esc(o.id)}">
         <td>${br(o.occurred_at)}</td><td>${esc(o.title || '—')}</td><td>${esc(o.location || '—')}</td><td>${esc(o.sector || '—')}</td>
         <td>${esc(levelName(o.level))}</td><td>${riskTag(o.risk)}</td><td>${esc(o.status || '—')}</td><td>${esc(o.responsible || '—')}</td>
-        <td class="${isLate(o) ? 'late' : ''}">${br(o.deadline)}</td></tr>`).join('')
+        <td class="${isLate(o) ? 'late' : ''}">${br(o.deadline)}</td><td class="cam">${photoCount(o)}</td></tr>`).join('')
       : `<tr><td colspan="${COLS.length}" class="empty">Nenhum relato com os filtros atuais.</td></tr>`}</tbody>`;
     $('pager').innerHTML = pages > 1 ? `<button class="btn" id="pg-prev" ${page ? '' : 'disabled'}>Anterior</button><span>Página ${page + 1} de ${pages}</span><button class="btn" id="pg-next" ${page < pages - 1 ? '' : 'disabled'}>Próxima</button>` : '';
     if ($('pg-prev')) $('pg-prev').onclick = () => { page--; renderTable(rows); };
@@ -619,7 +633,27 @@
     $('detail-title').textContent = o.title || 'Relato';
     $('detail-body').innerHTML = f.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v || '—')}</dd>`).join('');
     $('detail').showModal();
+    loadPhotos(o);
   });
+
+  async function loadPhotos(o) {
+    const box = $('detail-photos');
+    const antes = Array.isArray(o.fotos_antes) ? o.fotos_antes.filter(Boolean) : [];
+    const depois = o.foto_depois ? [o.foto_depois] : [];
+    const col = (title, list, urls) => `<div><h3>${title}</h3>${list.length
+      ? '<div class="ph-list">' + list.map(pth => urls[pth]
+          ? `<a href="${esc(urls[pth])}" target="_blank" rel="noopener" title="Abrir foto em tamanho real"><img src="${esc(urls[pth])}" alt="${esc(title)}" loading="lazy"></a>`
+          : '<div class="ph-empty">Foto indisponível</div>').join('') + '</div>'
+      : `<div class="ph-empty">${title === 'Antes' ? 'Sem foto do problema' : 'Sem foto depois de resolvido'}</div>`}</div>`;
+    if (!antes.length && !depois.length) { box.innerHTML = col('Antes', [], {}) + col('Depois', [], {}); return; }
+    box.innerHTML = '<div class="ph-empty" style="grid-column:1/-1">Carregando fotos…</div>';
+    const urls = {};
+    try {
+      const { data } = await sb.storage.from('fotos').createSignedUrls([...antes, ...depois], 3600);
+      (data || []).forEach(d => { if (d && d.signedUrl && !d.error) urls[d.path] = d.signedUrl; });
+    } catch (_) {}
+    if ($('detail').open) box.innerHTML = col('Antes', antes, urls) + col('Depois', depois, urls);
+  }
   $('detail-close').addEventListener('click', () => $('detail').close());
 
   // CSV (filtros atuais) — abre no Excel
