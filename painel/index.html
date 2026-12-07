@@ -86,8 +86,8 @@
   .fsum b { color: var(--ink); }
   .linkbtn { background: none; border: none; color: var(--accent); cursor: pointer; font-weight: 600; padding: 0; font-size: 12.5px; }
 
-  .tabs { display: flex; gap: 2px; overflow-x: auto; border-bottom: 1px solid var(--axis); margin-bottom: 14px; scrollbar-width: thin; }
-  .tab { border: none; background: none; padding: 9px 12px; font-weight: 600; font-size: 13.5px; color: var(--ink2); cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 0 2px; border-bottom: 1px solid var(--axis); margin-bottom: 14px; }
+  .tab { flex: 1 1 auto; text-align: center; border: none; background: none; padding: 9px 8px; font-weight: 600; font-size: 13px; color: var(--ink2); cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; }
   .tab:hover { color: var(--ink); }
   .tab.on { color: var(--accent); border-bottom-color: var(--accent); }
   .view { display: none; }
@@ -156,6 +156,8 @@
   .alist li.ok { border-left-color: var(--good); }
   .alist li[data-id]:hover { filter: brightness(.97); }
   .alist .t { font-weight: 600; flex: 1 1 200px; min-width: 0; }
+  .alist.two { grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); }
+  .alist .dup { font-size: 11.5px; font-weight: 700; color: var(--serious); border: 1px solid currentColor; border-radius: 999px; padding: 0 7px; }
   .alist .d { margin-left: auto; font-weight: 700; white-space: nowrap; }
   .alist li.venc .d { color: var(--critical); }
 
@@ -317,14 +319,14 @@
       <button class="tab on" data-v="v-geral">Visão geral</button>
       <button class="tab" data-v="v-bird">Pirâmide de Bird</button>
       <button class="tab" data-v="v-risco">Riscos e matriz</button>
-      <button class="tab" data-v="v-causas">Causas e situações</button>
-      <button class="tab" data-v="v-locais">Locais e setores</button>
+      <button class="tab" data-v="v-causas">Causas</button>
+      <button class="tab" data-v="v-locais">Locais</button>
       <button class="tab" data-v="v-resp">Responsáveis</button>
-      <button class="tab" data-v="v-valid">Validações e eficácia</button>
+      <button class="tab" data-v="v-valid">Validações</button>
       <button class="tab" data-v="v-pend">Pendências</button>
       <button class="tab" data-v="v-fotos">Antes e depois</button>
-      <button class="tab" data-v="v-todos">Todos os relatos</button>
-      <button class="tab" data-v="v-resumo">📄 Resumo p/ reunião</button>
+      <button class="tab" data-v="v-todos">Todos</button>
+      <button class="tab" data-v="v-resumo">📄 Resumo</button>
     </nav>
 
     <section class="view on" id="v-geral">
@@ -334,10 +336,7 @@
         <div class="card"><h2>Dentro do prazo</h2><div class="sub">Relatos que não estão vencidos</div><div class="gauge" id="g-prazo"></div></div>
         <div class="card"><h2>Crítico + alto resolvidos</h2><div class="sub">Resolvidos entre os de risco crítico ou alto</div><div class="gauge" id="g-ca"></div></div>
       </div>
-      <div class="grid2">
-        <div class="card"><h2><span class="bad">▲</span> Vencidos</h2><div class="sub">Do maior atraso ao menor — clique para abrir</div><ul class="alist" id="l-venc"></ul></div>
-        <div class="card"><h2><span style="color:var(--warning)">⚠</span> Vencem nos próximos 3 dias</h2><div class="sub">Em aberto, ainda no prazo</div><ul class="alist" id="l-3d"></ul></div>
-      </div>
+      <div class="card mb"><h2><span class="bad">▲</span> Prazos que pedem atenção</h2><div class="sub" id="att-sub">—</div><ul class="alist two" id="l-att"></ul></div>
       <div class="grid2">
         <div class="card"><h2>Comparativo mês a mês</h2><div class="sub" id="mes-l">—</div>
           <div class="legend"><span><i style="background:var(--bar)"></i>Relatos no mês</span><span><i style="background:var(--bar2)"></i>Desses, já resolvidos</span></div>
@@ -589,9 +588,15 @@
     all = out; enrich(); fillLists(); render();
     $('live-text').textContent = 'Atualizado às ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   }
+  // Nomes digitados todos em minúsculo ("joao", "portaria 1") aparecem com inicial maiúscula.
+  const SMALL = new Set(['da', 'de', 'do', 'das', 'dos', 'e']);
+  const nice = (v) => { const t = String(v ?? '').trim(); if (!t || t !== t.toLowerCase()) return t;
+    return t.split(/\s+/).map((w, i) => (i && SMALL.has(w)) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(' '); };
+  const NAME_FIELDS = ['responsible', 'collaborator', 'supervisor_validator_name', 'ehs_validator_name', 'location', 'sector', 'responsible_sector', 'device_name'];
   function enrich() {
     const t = today0();
-    rows = all.map(o => {
+    rows = all.map(o0 => {
+      const o = { ...o0 }; NAME_FIELDS.forEach(k => { if (o[k] != null) o[k] = nice(o[k]); });
       const st = statusKey(o.status);
       const resolved = st === 'Concluído' || st === 'Eficaz';
       const open = st === 'Pendente' || st === 'Em tratativa';
@@ -799,12 +804,21 @@
   }
   function riskTag(r) { const x = RISKS.find(k => k.id === riskKey(r)); return x ? `<span class="tag"><span style="color:${x.color}">${x.icon}</span>${x.label}</span>` : esc(r || '—'); }
   function sitPill(o) { const c = o._sit === 'Cancelado' ? 'var(--ink2)' : SITCOL[o._sit]; return `<span class="pill" style="color:${c}">${esc(o._sit)}</span>`; }
-  function alist(el, list, max, emptyTxt) {
+  // Agrupa relatos iguais (mesmo texto, local, responsável e prazo) numa linha só, avisando quantos são.
+  function groupSame(list) {
+    const m = new Map(), out = [];
+    list.forEach(o => { const k = [norm(o.title), norm(o.location), norm(o.responsible), o.deadline, o._st].join('|');
+      if (m.has(k)) m.get(k)._dups.push(o); else { const g = { ...o, _dups: [o] }; m.set(k, g); out.push(g); } });
+    return out;
+  }
+  function alist(el, list, max, emptyTxt, group) {
     const box = $(el);
     if (!list.length) { box.innerHTML = `<li class="ok"><span class="t">${esc(emptyTxt || 'Nenhum.')} ✓</span></li>`; return; }
+    if (group) list = groupSame(list);
     box.innerHTML = list.slice(0, max).map(o => {
       const d = o._late ? `${nf.format(o._atraso)} dia(s) de atraso` : o._paraVencer != null ? (o._paraVencer === 0 ? 'vence hoje' : `vence em ${o._paraVencer} dia(s)`) : o._resolved ? 'resolvido' : 'sem prazo';
-      return `<li class="${o._late ? 'venc' : o._resolved ? 'ok' : ''}" data-id="${esc(o.id)}"><span class="t">${esc(o.title || o.description || 'Relato')}</span>
+      const dup = o._dups && o._dups.length > 1 ? `<span class="dup" title="Relatos com o mesmo texto, local, responsável e prazo">repetido ×${o._dups.length} · nº ${o._dups.map(x => x.local_id ?? '—').join(', ')}</span>` : '';
+      return `<li class="${o._late ? 'venc' : o._resolved ? 'ok' : ''}" data-id="${esc(o.id)}"><span class="t">${esc(o.title || o.description || 'Relato')}</span>${dup}
         ${riskTag(o.risk)}<span class="muted">${esc(o.location || o.sector || '—')}</span><span class="muted">Resp.: ${esc(o.responsible || '—')}</span>
         <span class="muted">Prazo: ${br(o.deadline)}</span><span class="d">${d}</span></li>`;
     }).join('') + (list.length > max ? `<li><span class="t muted">+ ${list.length - max} outro(s) — veja a aba Pendências.</span></li>` : '');
@@ -863,13 +877,22 @@
       tile('<span style="color:var(--critical)">▲</span> Crítico + alto em aberto', `<span class="${ca.length - caRes ? 'bad' : ''}">${nf.format(ca.length - caRes)}</span>`, `de ${nf.format(ca.length)} no período`, 'var(--critical)') +
       tile('Maior atraso', `<span class="${maior ? 'bad' : ''}">${nf.format(maior)}</span>`, 'dias além do prazo', 'var(--serious)') +
       tile('Vencem em 3 dias', `<span class="${v3.length ? 'bad' : ''}">${nf.format(v3.length)}</span>`, 'em aberto, prazo próximo', 'var(--warning)') +
-      tile('Tempo médio de resolução', tmr == null ? '—' : pf.format(tmr), tmr == null ? 'sem datas de conclusão' : `dias · ${nf.format(tr.length)} relato(s) com data`, 'var(--seq5)') +
+      (tmr == null
+        ? tile('Relatos com foto', nf.format(f.filter(o => o.evidence).length), `${pct(f.filter(o => o.evidence).length, total)}% com evidência anexada`, 'var(--seq5)')
+        : tile('Tempo médio de resolução', pf.format(tmr), `dias · ${nf.format(tr.length)} relato(s) com data de conclusão`, 'var(--seq5)')) +
       tile('Último relato', ult ? ult.toLocaleDateString('pt-BR') : '—', 'data da ocorrência mais recente', 'var(--seq3)', 'sm');
     gauge('g-res', pct(res, total), `${nf.format(res)} de ${nf.format(total)}`);
     gauge('g-prazo', pct(total - late, total), `${nf.format(total - late)} de ${nf.format(total)}`);
     gauge('g-ca', pct(caRes, ca.length), ca.length ? `${nf.format(caRes)} de ${nf.format(ca.length)}` : 'nenhum crítico/alto no período');
-    alist('l-venc', f.filter(o => o._late).sort((a, b) => b._atraso - a._atraso), 8, 'Nenhum relato vencido');
-    alist('l-3d', v3.sort((a, b) => a._paraVencer - b._paraVencer), 8, 'Nenhum relato vence nos próximos 3 dias');
+    const vencList = f.filter(o => o._late).sort((a, b) => b._atraso - a._atraso);
+    const proxList = v3.sort((a, b) => a._paraVencer - b._paraVencer);
+    $('att-sub').textContent = `${nf.format(vencList.length)} vencido(s) e ${nf.format(proxList.length)} que vence(m) nos próximos 3 dias — vencidos primeiro, do maior atraso ao menor. Clique para abrir.`;
+    // até 10 linhas: reserva espaço para os que vencem em 3 dias, o resto vai para os vencidos
+    const vg = groupSame(vencList), pg = groupSame(proxList);
+    const pk = Math.min(pg.length, Math.max(4, 10 - vg.length)), vk = Math.min(vg.length, 10 - pk);
+    alist('l-att', [...vg.slice(0, vk), ...pg.slice(0, pk)], 99, 'Nenhum relato vencido ou vencendo nos próximos 3 dias');
+    const rest = (vg.length - vk) + (pg.length - pk);
+    if (rest > 0) $('l-att').insertAdjacentHTML('beforeend', `<li><span class="t muted">+ ${rest} outro(s) — veja a aba Pendências.</span></li>`);
     const t = today0(); const months = [];
     for (let i = 11; i >= 0; i--) { const d = new Date(t.getFullYear(), t.getMonth() - i, 1); months.push({ y: d.getFullYear(), m: d.getMonth(), a: 0, b: 0 }); }
     base.forEach(o => { if (!o._oc) return; const b = months.find(x => x.y === o._oc.getFullYear() && x.m === o._oc.getMonth()); if (b) { b.a++; if (o._resolved) b.b++; } });
