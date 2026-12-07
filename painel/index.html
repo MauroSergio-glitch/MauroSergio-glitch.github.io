@@ -523,7 +523,7 @@
   const daysBetween = (a, b) => Math.round((b - a) / 86400000);
   const pct = (a, b) => b ? Math.round(a * 100 / b) : 0;
 
-  let all = [], rows = [], view = 'v-geral';
+  let all = [], rows = [], view = 'v-geral', companyId = null;
   const DEF = { period: '90', de: '', ate: '', risk: '', status: '', sector: '', q: '', resp: '', rel: '', sup: '', ehs: '', dev: '', idn: '' };
   const S = { ...DEF };
 
@@ -547,7 +547,7 @@
     if (data.session) await enterApp(); else showLogin();
     sb.auth.onAuthStateChange((evt) => { if (evt === 'SIGNED_OUT') showLogin(); });
   }
-  function showLogin() { stopLive(); $('app').classList.add('hidden'); $('login').classList.remove('hidden'); $('password').value = ''; }
+  function showLogin() { stopLive(); companyId = null; all = []; rows = []; $('company-name').textContent = '—'; $('app').classList.add('hidden'); $('login').classList.remove('hidden'); $('password').value = ''; }
   $('login-form').addEventListener('submit', async (e) => {
     e.preventDefault(); $('login-msg').textContent = '';
     $('btn-login').disabled = true; $('btn-login').textContent = 'Entrando…';
@@ -564,23 +564,30 @@
     await loadCompany(); await loadData(); startLive();
   }
   async function loadCompany() {
-    let name = '';
-    try { const { data } = await sb.from('companies').select('name').limit(1); name = data && data[0] && data[0].name; } catch (_) {}
-    if (!name) {
-      try {
-        const { data: u } = await sb.auth.getUser();
-        const { data: p } = await sb.from('perfis').select('empresa_id').eq('user_id', u.user.id).limit(1);
-        if (p && p[0]) { const { data: e } = await sb.from('empresas').select('nome').eq('id', p[0].empresa_id).limit(1); name = e && e[0] && e[0].nome; }
-      } catch (_) {}
-    }
+    let name = ''; companyId = null;
+    try {
+      const { data: u } = await sb.auth.getUser();
+      const uid = u && u.user && u.user.id;
+      if (uid) {
+        const { data: cu } = await sb.from('company_users').select('company_id').eq('user_id', uid).limit(1);
+        companyId = cu && cu[0] && cu[0].company_id || null;
+        if (!companyId) {
+          const { data: p } = await sb.from('perfis').select('empresa_id').eq('user_id', uid).limit(1);
+          companyId = p && p[0] && p[0].empresa_id || null;
+        }
+      }
+      if (companyId) { const { data } = await sb.from('companies').select('name').eq('id', companyId).limit(1); name = data && data[0] && data[0].name; }
+      if (!name && companyId) { const { data: e } = await sb.from('empresas').select('nome').eq('id', companyId).limit(1); name = e && e[0] && e[0].nome; }
+    } catch (_) {}
     $('company-name').textContent = name || 'Empresa';
   }
 
   async function loadData() {
     $('live-text').textContent = 'Atualizando…';
+    if (!companyId) { all = []; enrich(); fillLists(); render(); $('live-text').textContent = 'Empresa do usuário não encontrada'; return; }
     const out = []; const step = 1000;
     for (let from = 0; ; from += step) {
-      const { data, error } = await sb.from('occurrences').select('*')
+      const { data, error } = await sb.from('occurrences').select('*').eq('company_id', companyId)
         .order('occurred_at', { ascending: false }).order('created_at', { ascending: false }).range(from, from + step - 1);
       if (error) { $('live-text').textContent = 'Erro ao carregar'; $('tiles').innerHTML = `<div class="card empty">Não foi possível carregar os relatos: ${esc(error.message)}</div>`; return; }
       out.push(...data); if (data.length < step) break;
@@ -623,7 +630,7 @@
   let channel = null, pollTimer = null, reloadT = null;
   function startLive() {
     stopLive();
-    channel = sb.channel('occ-live').on('postgres_changes', { event: '*', schema: 'public', table: 'occurrences' }, () => { clearTimeout(reloadT); reloadT = setTimeout(loadData, 1200); })
+    channel = sb.channel('occ-live').on('postgres_changes', { event: '*', schema: 'public', table: 'occurrences', filter: 'company_id=eq.' + companyId }, () => { clearTimeout(reloadT); reloadT = setTimeout(loadData, 1200); })
       .subscribe((status) => { $('live-dot').classList.toggle('on', status === 'SUBSCRIBED'); });
     pollTimer = setInterval(loadData, 5 * 60 * 1000);
   }
