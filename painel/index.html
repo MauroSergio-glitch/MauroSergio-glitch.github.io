@@ -9,21 +9,22 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root {
-    --surface: #ffffff; --plane: #f4f5f7; --ink: #191919; --ink2: #666666;
-    --grid: #e7e7e7; --axis: #c2c2c2; --ring: rgba(11,11,11,0.10);
-    --accent: #257de0; --accent-ink: #ffffff;
-    --good: #0aac23; --warning: #fbb315; --serious: #f18a59; --critical: #dc3c3d;
-    --seq1: #dbe9fb; --seq2: #a9cbf3; --seq3: #6ea6ea; --seq4: #257de0; --seq5: #1757ac;
-    --bar: #257de0; --muted-bar: #c2c2c2;
-    --shadow: 0 1px 2px rgba(0,0,0,.05);
+    --surface: #ffffff; --plane: #f3f5f8; --ink: #17202c; --ink2: #5f6b7a;
+    --grid: #e6e9ee; --axis: #c4cad3; --ring: rgba(11,20,35,0.10);
+    --brand: #0f3d91; --brand2: #1f5be8; --accent: #257de0; --accent-ink: #ffffff;
+    --good: #0f9d3a; --warning: #e0a100; --serious: #e8743b; --critical: #d63a3b;
+    --seq2: #a9cbf3; --seq3: #6ea6ea; --seq4: #257de0; --seq5: #1757ac;
+    --bar: #257de0; --bar2: #0f9d3a;
+    --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.06);
   }
   @media (prefers-color-scheme: dark) {
     :root {
       color-scheme: dark;
-      --surface: #191919; --plane: #0b0b0b; --ink: #efefef; --ink2: #9c9c9c;
-      --grid: #303030; --axis: #474747; --ring: rgba(255,255,255,0.10);
-      --accent: #338ced; --bar: #338ced; --muted-bar: #474747;
-      --seq1: #1d2b3d; --seq2: #1f4673; --seq3: #2563a8; --seq4: #338ced; --seq5: #8fc0f5;
+      --surface: #161b22; --plane: #0d1117; --ink: #e8edf3; --ink2: #9aa6b4;
+      --grid: #262d36; --axis: #3d4652; --ring: rgba(255,255,255,0.10);
+      --brand: #10204a; --brand2: #1f4fd0; --accent: #3b8ff0; --bar: #3b8ff0; --bar2: #2bc25a;
+      --good: #2bc25a; --warning: #f2b51d; --serious: #f08a55; --critical: #f05252;
+      --seq2: #1f4673; --seq3: #2563a8; --seq4: #3b8ff0; --seq5: #8fc0f5;
       --shadow: none;
     }
   }
@@ -31,84 +32,133 @@
   body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--plane); color: var(--ink); }
   button, input, select { font: inherit; color: inherit; }
   .hidden { display: none !important; }
+  .muted { color: var(--ink2); }
 
-  /* Login */
-  #login { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
-  .login-card { width: 100%; max-width: 380px; background: var(--surface); border: 1px solid var(--ring); border-radius: 14px; padding: 28px; box-shadow: var(--shadow); }
-  .login-card h1 { font-size: 20px; margin: 0 0 4px; }
-  .login-card p { margin: 0 0 20px; color: var(--ink2); }
-  label { display: block; font-size: 13px; color: var(--ink2); margin: 12px 0 4px; }
-  input[type=email], input[type=password], input[type=search], select {
-    width: 100%; padding: 9px 11px; border: 1px solid var(--axis); border-radius: 8px; background: var(--surface);
+  #login { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: linear-gradient(160deg, var(--brand) 0%, var(--plane) 60%); }
+  .login-card { width: 100%; max-width: 400px; background: var(--surface); border: 1px solid var(--ring); border-radius: 16px; padding: 30px; box-shadow: 0 20px 50px rgba(0,0,0,.18); }
+  .login-card .logo { width: 44px; height: 44px; border-radius: 12px; background: var(--brand2); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 15px; margin-bottom: 14px; }
+  .login-card h1 { font-size: 21px; margin: 0 0 4px; }
+  .login-card p { margin: 0 0 18px; color: var(--ink2); }
+  label { display: block; font-size: 12px; color: var(--ink2); margin: 12px 0 4px; font-weight: 600; }
+  input[type=email], input[type=password], input[type=search], input[type=text], input[type=date], select {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--axis); border-radius: 8px; background: var(--surface);
   }
-  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 8px; border: 1px solid var(--axis); background: var(--surface); cursor: pointer; }
+  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 8px; border: 1px solid var(--axis); background: var(--surface); cursor: pointer; white-space: nowrap; font-weight: 600; font-size: 13px; }
   .btn:hover { background: var(--plane); }
-  .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); width: 100%; justify-content: center; margin-top: 18px; font-weight: 600; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); width: 100%; justify-content: center; margin-top: 18px; font-weight: 700; padding: 10px; }
   .btn-primary:hover { filter: brightness(1.07); background: var(--accent); }
   .msg { margin-top: 12px; font-size: 13px; color: var(--critical); min-height: 18px; }
   .hint { margin-top: 14px; font-size: 12px; color: var(--ink2); }
 
-  /* App */
-  header { position: sticky; top: 0; z-index: 5; background: var(--surface); border-bottom: 1px solid var(--ring); }
-  .bar { max-width: 1280px; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .brand { font-weight: 700; font-size: 16px; }
-  .brand small { display: block; font-weight: 400; color: var(--ink2); font-size: 12px; }
+  header { position: sticky; top: 0; z-index: 10; background: linear-gradient(90deg, var(--brand), var(--brand2)); color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+  .hbar { max-width: 1400px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .brand { font-weight: 800; font-size: 17px; letter-spacing: .01em; }
+  .brand small { display: block; font-weight: 500; opacity: .85; font-size: 12px; }
+  .clock { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 15px; opacity: .95; }
   .spacer { flex: 1; }
-  .live { font-size: 12px; color: var(--ink2); display: inline-flex; align-items: center; gap: 6px; }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--axis); }
-  .dot.on { background: var(--good); }
-  main { max-width: 1280px; margin: 0 auto; padding: 16px 20px 40px; }
-  .filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; margin-bottom: 16px; }
-  .filters > div { min-width: 150px; }
-  .filters .grow { flex: 1; min-width: 200px; }
-  .filters label { margin-top: 0; }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
-  .tile { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow); }
-  .tile .k { font-size: 12px; color: var(--ink2); }
-  .tile .v { font-size: 28px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .live { font-size: 12px; display: inline-flex; align-items: center; gap: 6px; opacity: .9; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.4); }
+  .dot.on { background: #3ee07a; box-shadow: 0 0 6px #3ee07a; }
+  header .btn { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.3); color: #fff; }
+  header .btn:hover { background: rgba(255,255,255,.22); }
+  header .btn.on { background: #fff; color: var(--brand); border-color: #fff; }
+
+  main { max-width: 1400px; margin: 0 auto; padding: 14px 20px 40px; }
+
+  .filters { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 12px 14px; box-shadow: var(--shadow); margin-bottom: 12px; display: grid; gap: 10px; }
+  .frow { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: end; }
+  .frow > div { min-width: 140px; }
+  .frow .grow { flex: 1; min-width: 220px; }
+  .frow label { margin-top: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .chips .lab { font-size: 12px; font-weight: 600; color: var(--ink2); margin-right: 2px; }
+  .chip { border: 1px solid var(--axis); background: var(--surface); border-radius: 999px; padding: 4px 11px; font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+  .chip:hover { background: var(--plane); }
+  .chip.on { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+  details.adv summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--accent); list-style: none; }
+  details.adv summary::-webkit-details-marker { display: none; }
+  details.adv[open] summary { margin-bottom: 8px; }
+  .advgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px 12px; }
+  .advgrid label { margin-top: 0; }
+  .fsum { font-size: 12.5px; color: var(--ink2); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .fsum b { color: var(--ink); }
+  .linkbtn { background: none; border: none; color: var(--accent); cursor: pointer; font-weight: 600; padding: 0; font-size: 12.5px; }
+
+  .tabs { display: flex; gap: 2px; overflow-x: auto; border-bottom: 1px solid var(--axis); margin-bottom: 14px; scrollbar-width: thin; }
+  .tab { border: none; background: none; padding: 9px 12px; font-weight: 600; font-size: 13.5px; color: var(--ink2); cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; }
+  .tab:hover { color: var(--ink); }
+  .tab.on { color: var(--accent); border-bottom-color: var(--accent); }
+  .view { display: none; }
+  .view.on { display: block; }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  @media (min-width: 1000px) { .tiles { grid-template-columns: repeat(4, 1fr); } }
+  .tile { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 12px 14px 12px 16px; box-shadow: var(--shadow); position: relative; overflow: hidden; }
+  .tile::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--tc, var(--accent)); }
+  .tile .k { font-size: 12px; color: var(--ink2); font-weight: 600; }
+  .tile .v { font-size: 30px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .tile .v.sm { font-size: 22px; }
   .tile .s { font-size: 12px; color: var(--ink2); }
-  .tile .flag { display: inline-flex; align-items: center; gap: 4px; }
-  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 12px; margin-bottom: 12px; }
-  .card { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 16px; box-shadow: var(--shadow); min-width: 0; }
+  .tile .pair { display: flex; gap: 18px; }
+  .tile .pair .v { font-size: 26px; }
+  .bad { color: var(--critical); }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .card { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow); min-width: 0; }
   .card h2 { font-size: 15px; margin: 0; }
   .card .sub { font-size: 12px; color: var(--ink2); margin: 2px 0 12px; }
-  .empty { color: var(--ink2); font-size: 13px; padding: 20px 0; text-align: center; }
+  .card.mb { margin-bottom: 12px; }
+  .empty { color: var(--ink2); font-size: 13px; padding: 18px 0; text-align: center; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--ink2); margin: -4px 0 10px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
 
-  /* Horizontal bars */
-  .hbars { display: grid; gap: 8px; }
-  .hrow { display: grid; grid-template-columns: 150px 1fr 48px; align-items: center; gap: 8px; font-size: 13px; }
-  .hrow .lab { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
-  .hrow .track { height: 18px; position: relative; }
-  .hrow .fill { height: 100%; border-radius: 0 4px 4px 0; min-width: 2px; }
-  .hrow .num { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
-  .badge { display: inline-flex; align-items: center; gap: 5px; }
-  .sw { width: 10px; height: 10px; border-radius: 2px; flex: none; }
+  .gauge svg { width: 100%; max-width: 220px; height: auto; display: block; margin: 0 auto; }
+  .gauge .gl { font-size: 12.5px; color: var(--ink2); margin-top: -2px; text-align: center; }
 
-  /* Pyramid */
-  .pyr { display: grid; gap: 4px; }
-  .prow { display: grid; grid-template-columns: 1fr 70px; align-items: center; gap: 10px; }
+  .hbars { display: grid; gap: 7px; }
+  .hrow { display: grid; grid-template-columns: minmax(90px, 32%) 1fr 44px; align-items: center; gap: 8px; font-size: 13px; cursor: default; }
+  .hrow .lab { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hrow .track { height: 18px; display: flex; gap: 2px; }
+  .hrow .seg { height: 100%; min-width: 2px; }
+  .hrow .seg:last-child { border-radius: 0 4px 4px 0; }
+  .hrow .num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+  .hrow:hover .lab { color: var(--accent); }
+
+  .pyr { display: grid; gap: 5px; }
+  .prow { display: grid; grid-template-columns: 1fr 96px; align-items: center; gap: 10px; }
   .ptrack { display: flex; justify-content: center; }
-  .pfill { height: 30px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; padding: 0 8px; }
+  .pfill { height: 38px; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; padding: 0 8px; }
   .pnum { font-variant-numeric: tabular-nums; font-size: 13px; }
-  .pnum b { font-size: 15px; }
+  .pnum b { font-size: 17px; }
 
-  /* Matrix */
-  .matrix { display: grid; grid-template-columns: 90px repeat(4, 1fr); gap: 2px; font-size: 12px; }
-  .matrix .h { color: var(--ink2); text-align: center; padding: 4px; }
-  .matrix .rh { color: var(--ink2); display: flex; align-items: center; }
-  .cell { height: 44px; border-radius: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 600; cursor: default; }
-  .cell small { font-weight: 400; font-size: 10px; opacity: .85; }
+  .matrix { display: grid; grid-template-columns: 96px repeat(4, 1fr); gap: 3px; font-size: 12px; }
+  .matrix .h { color: var(--ink2); text-align: center; padding: 4px; font-weight: 600; }
+  .matrix .rh { color: var(--ink2); display: flex; align-items: center; font-weight: 600; }
+  .cell { height: 58px; border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; color: #fff; cursor: default; }
+  .cell small { font-weight: 600; font-size: 10.5px; opacity: .92; }
+  .cell.zero { opacity: .28; }
 
-  /* Column chart */
-  .cols { display: flex; align-items: flex-end; gap: 2px; height: 180px; border-bottom: 1px solid var(--axis); padding-top: 18px; position: relative; }
-  .col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; position: relative; cursor: default; }
-  .col .c { width: 70%; max-width: 34px; background: var(--bar); border-radius: 4px 4px 0 0; min-height: 0; }
-  .col .cv { font-size: 11px; color: var(--ink2); margin-bottom: 2px; font-variant-numeric: tabular-nums; }
+  .cols { display: flex; align-items: flex-end; gap: 4px; height: 190px; border-bottom: 1px solid var(--axis); padding-top: 20px; }
+  .col { flex: 1; display: flex; align-items: flex-end; justify-content: center; gap: 2px; height: 100%; cursor: default; min-width: 0; }
+  .col .c { width: 42%; max-width: 22px; border-radius: 3px 3px 0 0; position: relative; }
+  .col .c.single { width: 66%; max-width: 30px; }
+  .col .c span { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font-size: 10.5px; font-weight: 700; color: var(--ink2); white-space: nowrap; }
   .col:hover .c { filter: brightness(1.12); }
-  .xlabs { display: flex; gap: 2px; margin-top: 4px; }
-  .xlabs span { flex: 1; text-align: center; font-size: 11px; color: var(--ink2); }
+  .xlabs { display: flex; gap: 4px; margin-top: 4px; }
+  .xlabs span { flex: 1; text-align: center; font-size: 11px; color: var(--ink2); white-space: nowrap; overflow: hidden; }
 
-  /* Table */
+  .alist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .alist li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 8px 10px; border-radius: 8px; background: var(--plane); border-left: 4px solid var(--warning); font-size: 13px; }
+  .alist li[data-id] { cursor: pointer; }
+  .alist li.venc { border-left-color: var(--critical); }
+  .alist li.ok { border-left-color: var(--good); }
+  .alist li[data-id]:hover { filter: brightness(.97); }
+  .alist .t { font-weight: 600; flex: 1 1 200px; min-width: 0; }
+  .alist .d { margin-left: auto; font-weight: 700; white-space: nowrap; }
+  .alist li.venc .d { color: var(--critical); }
+
   .tablewrap { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
   th { text-align: left; color: var(--ink2); font-weight: 600; padding: 8px; border-bottom: 1px solid var(--axis); white-space: nowrap; cursor: pointer; user-select: none; }
@@ -116,57 +166,72 @@
   tr.click { cursor: pointer; }
   tr.click:hover td { background: var(--plane); }
   .tag { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
-  .late { color: var(--critical); font-weight: 600; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; border: 1px solid currentColor; white-space: nowrap; }
+  .late { color: var(--critical); font-weight: 700; }
   .pager { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 10px; font-size: 13px; color: var(--ink2); }
-
-  /* Tooltip */
-  #tip { position: fixed; z-index: 50; pointer-events: none; background: var(--ink); color: var(--surface); font-size: 12px; padding: 6px 9px; border-radius: 6px; max-width: 260px; opacity: 0; transition: opacity .08s; }
-
-  /* Detail dialog */
-  dialog { border: 1px solid var(--ring); border-radius: 14px; padding: 0; width: min(640px, 94vw); background: var(--surface); color: var(--ink); }
-  dialog::backdrop { background: rgba(0,0,0,.45); }
-  .dlg-h { padding: 14px 18px; border-bottom: 1px solid var(--grid); display: flex; align-items: center; gap: 10px; }
-  .dlg-b { padding: 14px 18px; max-height: 70vh; overflow: auto; }
-  .kv { display: grid; grid-template-columns: 170px 1fr; gap: 6px 12px; font-size: 13px; }
-  .kv dt { color: var(--ink2); }
-  .kv dd { margin: 0; white-space: pre-wrap; }
-  .photos { margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .photos h3 { font-size: 13px; margin: 0 0 6px; color: var(--ink2); font-weight: 600; }
-  .ph-list { display: grid; gap: 6px; }
-  .ph-list a { display: block; border-radius: 8px; overflow: hidden; border: 1px solid var(--ring); background: var(--plane); }
-  .ph-list img { display: block; width: 100%; max-height: 260px; object-fit: cover; }
-  .ph-empty { font-size: 12px; color: var(--ink2); padding: 18px 8px; text-align: center; border: 1px dashed var(--axis); border-radius: 8px; }
   .cam { color: var(--ink2); font-size: 12px; white-space: nowrap; }
+
   .gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
   .gcard { border: 1px solid var(--ring); border-radius: 10px; overflow: hidden; cursor: pointer; background: var(--surface); }
-  .gcard:hover { border-color: var(--axis); }
+  .gcard:hover { border-color: var(--axis); box-shadow: var(--shadow); }
   .gpair { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; background: var(--ring); }
   .gpair figure { margin: 0; position: relative; background: var(--plane); aspect-ratio: 4 / 3; }
   .gpair img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .gpair figcaption { position: absolute; left: 6px; top: 6px; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: rgba(0,0,0,.6); color: #fff; }
+  .gpair figcaption { position: absolute; left: 6px; top: 6px; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(0,0,0,.62); color: #fff; }
   .gpair .noimg { display: flex; align-items: center; justify-content: center; height: 100%; font-size: 12px; color: var(--ink2); }
   .gmeta { padding: 8px 10px; font-size: 12px; }
   .gmeta b { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .gmeta span { color: var(--ink2); }
-  @media (max-width: 560px) {
-    .photos { grid-template-columns: 1fr; }
+
+  .resumo p.lead { font-size: 15px; line-height: 1.65; margin: 0 0 8px; }
+  .resumo p.lead b { color: var(--accent); }
+  .resumo h3 { font-size: 14px; margin: 18px 0 8px; }
+  .foot { margin-top: 18px; font-size: 12.5px; color: var(--ink2); }
+  .foot summary { cursor: pointer; font-weight: 600; }
+  .foot li { margin: 4px 0; }
+
+  #tip { position: fixed; z-index: 50; pointer-events: none; background: #0f172a; color: #fff; font-size: 12px; padding: 7px 10px; border-radius: 7px; max-width: 280px; opacity: 0; transition: opacity .08s; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+
+  dialog { border: 1px solid var(--ring); border-radius: 14px; padding: 0; width: min(760px, 95vw); background: var(--surface); color: var(--ink); }
+  dialog::backdrop { background: rgba(0,0,0,.5); }
+  .dlg-h { padding: 14px 18px; border-bottom: 1px solid var(--grid); display: flex; align-items: center; gap: 10px; }
+  .dlg-b { padding: 14px 18px; max-height: 76vh; overflow: auto; }
+  .kv { display: grid; grid-template-columns: 190px 1fr; gap: 6px 12px; font-size: 13px; }
+  .kv dt { color: var(--ink2); }
+  .kv dd { margin: 0; white-space: pre-wrap; }
+  .kv .sec { grid-column: 1 / -1; font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--accent); margin-top: 10px; border-bottom: 1px solid var(--grid); padding-bottom: 4px; }
+  .photos { margin: 0 0 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .photos h3 { font-size: 13px; margin: 0 0 6px; color: var(--ink2); font-weight: 600; }
+  .ph-list { display: grid; gap: 6px; }
+  .ph-list a { display: block; border-radius: 8px; overflow: hidden; border: 1px solid var(--ring); background: var(--plane); }
+  .ph-list img { display: block; width: 100%; max-height: 280px; object-fit: cover; }
+  .ph-empty { font-size: 12px; color: var(--ink2); padding: 18px 8px; text-align: center; border: 1px dashed var(--axis); border-radius: 8px; }
+
+  body.tv .hbar, body.tv main { max-width: none; }
+  body.tv .filters, body.tv .foot { display: none; }
+  body.tv .tile .v { font-size: 38px; }
+
+  @media (max-width: 640px) {
     .hrow { grid-template-columns: 100px 1fr 40px; }
     .kv { grid-template-columns: 1fr; }
     .grid2 { grid-template-columns: 1fr; }
+    .photos { grid-template-columns: 1fr; }
+    .clock { display: none; }
   }
   @media print {
-    header .bar > :not(.brand), .filters, .pager, #btn-csv { display: none !important; }
-    body { background: #fff; }
+    header, .filters, .tabs, .pager, .noprint, .foot { display: none !important; }
+    body { background: #fff; color: #000; }
+    .card, .tile { box-shadow: none; break-inside: avoid; }
   }
 </style>
 </head>
 <body>
 
-<!-- LOGIN -->
 <section id="login" class="hidden">
   <form class="login-card" id="login-form" autocomplete="on">
-    <h1>Painel SST</h1>
-    <p>Foco na Prevenção — entre com o mesmo e-mail e senha do aplicativo.</p>
+    <div class="logo">SST</div>
+    <h1>Painel SST — Foco na Prevenção</h1>
+    <p>Entre com o mesmo e-mail e senha do aplicativo.</p>
     <label for="email">E-mail</label>
     <input id="email" type="email" required autocomplete="username">
     <label for="password">Senha</label>
@@ -177,121 +242,225 @@
   </form>
 </section>
 
-<!-- APP -->
 <section id="app" class="hidden">
   <header>
-    <div class="bar">
+    <div class="hbar">
       <div class="brand">Painel SST — Foco na Prevenção<small id="company-name">—</small></div>
       <div class="spacer"></div>
-      <span class="live" title="Atualização automática"><span class="dot" id="live-dot"></span><span id="live-text">Conectando…</span></span>
-      <button class="btn" id="btn-refresh" type="button">Atualizar</button>
+      <span class="clock" id="clock">—</span>
+      <span class="live" title="Atualiza sozinho quando chega um relato novo"><span class="dot" id="live-dot"></span><span id="live-text">Conectando…</span></span>
+      <button class="btn" id="btn-refresh" type="button">↻ Atualizar</button>
+      <button class="btn" id="btn-tv" type="button" title="Troca de análise sozinho a cada 15 segundos">▶ Modo TV</button>
+      <button class="btn" id="btn-fs" type="button">⛶ Tela cheia</button>
       <button class="btn" id="btn-logout" type="button">Sair</button>
     </div>
   </header>
   <main>
-    <div class="filters">
-      <div>
-        <label for="f-period">Período</label>
-        <select id="f-period">
-          <option value="30">Últimos 30 dias</option>
-          <option value="90" selected>Últimos 90 dias</option>
-          <option value="365">Últimos 12 meses</option>
-          <option value="ano">Este ano</option>
-          <option value="tudo">Tudo</option>
-        </select>
+    <section class="filters" aria-label="Filtros">
+      <div class="frow">
+        <div class="chips" id="f-period">
+          <span class="lab">Período:</span>
+          <button class="chip" data-p="7">7 dias</button>
+          <button class="chip" data-p="30">30 dias</button>
+          <button class="chip on" data-p="90">90 dias</button>
+          <button class="chip" data-p="mes">Este mês</button>
+          <button class="chip" data-p="ano">Este ano</button>
+          <button class="chip" data-p="365">12 meses</button>
+          <button class="chip" data-p="tudo">Tudo</button>
+        </div>
+        <div style="min-width:130px"><label for="f-de">De</label><input type="date" id="f-de"></div>
+        <div style="min-width:130px"><label for="f-ate">Até</label><input type="date" id="f-ate"></div>
       </div>
-      <div>
-        <label for="f-risk">Grau de risco</label>
-        <select id="f-risk"><option value="">Todos</option><option>CRÍTICO</option><option>ALTO</option><option>MÉDIO</option><option>BAIXO</option></select>
+      <div class="frow">
+        <div class="chips" id="f-risk">
+          <span class="lab">Risco:</span>
+          <button class="chip on" data-r="">Todos</button>
+          <button class="chip" data-r="CRÍTICO"><span style="color:var(--critical)">▲</span>Crítico</button>
+          <button class="chip" data-r="ALTO"><span style="color:var(--serious)">◆</span>Alto</button>
+          <button class="chip" data-r="MÉDIO"><span style="color:var(--warning)">●</span>Médio</button>
+          <button class="chip" data-r="BAIXO"><span style="color:var(--good)">✓</span>Baixo</button>
+        </div>
+        <div><label for="f-status">Status</label>
+          <select id="f-status"><option value="">Todos (sem cancelados)</option><option value="aberto">Em aberto</option><option value="vencido">Vencidos</option><option>Pendente</option><option>Em tratativa</option><option>Concluído</option><option>Eficaz</option><option>Cancelado</option></select></div>
+        <div><label for="f-sector">Setor</label><select id="f-sector"><option value="">Todos</option></select></div>
+        <div class="grow"><label for="f-q">Pesquisar</label><input id="f-q" type="search" placeholder="Relato, local, colaborador, responsável, causa…"></div>
       </div>
-      <div>
-        <label for="f-status">Status</label>
-        <select id="f-status"><option value="">Todos (sem cancelados)</option><option>Pendente</option><option>Em tratativa</option><option>Concluído</option><option>Eficaz</option><option>Cancelado</option></select>
-      </div>
-      <div>
-        <label for="f-sector">Setor</label>
-        <select id="f-sector"><option value="">Todos</option></select>
-      </div>
-      <div class="grow">
-        <label for="f-q">Pesquisar</label>
-        <input id="f-q" type="search" placeholder="Local, colaborador, responsável, descrição…">
-      </div>
-    </div>
+      <details class="adv" id="adv">
+        <summary>🔎 Pesquisa avançada (responsável, relator, validadores, aparelho, nº)</summary>
+        <div class="advgrid">
+          <div><label for="a-resp">Responsável pela resolução</label><input id="a-resp" type="search" list="dl-resp" autocomplete="off"></div>
+          <div><label for="a-rel">Relatado por</label><input id="a-rel" type="search" list="dl-rel" autocomplete="off"></div>
+          <div><label for="a-sup">Validador supervisor</label><input id="a-sup" type="search" list="dl-sup" autocomplete="off"></div>
+          <div><label for="a-ehs">Validador EHS</label><input id="a-ehs" type="search" list="dl-ehs" autocomplete="off"></div>
+          <div><label for="a-dev">Aparelho</label><input id="a-dev" type="search" list="dl-dev" autocomplete="off"></div>
+          <div><label for="a-id">Nº do relato no aparelho</label><input id="a-id" type="search" autocomplete="off" placeholder="Ex.: 12"></div>
+        </div>
+        <datalist id="dl-resp"></datalist><datalist id="dl-rel"></datalist><datalist id="dl-sup"></datalist><datalist id="dl-ehs"></datalist><datalist id="dl-dev"></datalist>
+      </details>
+      <div class="fsum" id="fsum"></div>
+    </section>
 
-    <div class="tiles" id="tiles"></div>
+    <nav class="tabs" id="tabs" aria-label="Análises">
+      <button class="tab on" data-v="v-geral">Visão geral</button>
+      <button class="tab" data-v="v-bird">Pirâmide de Bird</button>
+      <button class="tab" data-v="v-risco">Riscos e matriz</button>
+      <button class="tab" data-v="v-causas">Causas e situações</button>
+      <button class="tab" data-v="v-locais">Locais e setores</button>
+      <button class="tab" data-v="v-resp">Responsáveis</button>
+      <button class="tab" data-v="v-valid">Validações e eficácia</button>
+      <button class="tab" data-v="v-pend">Pendências</button>
+      <button class="tab" data-v="v-fotos">Antes e depois</button>
+      <button class="tab" data-v="v-todos">Todos os relatos</button>
+      <button class="tab" data-v="v-resumo">📄 Resumo p/ reunião</button>
+    </nav>
 
-    <div class="grid2">
-      <div class="card">
-        <h2>Pirâmide de Bird</h2>
-        <div class="sub">Relatos do período por nível de gravidade (sem cancelados)</div>
-        <div id="pyramid"></div>
+    <section class="view on" id="v-geral">
+      <div class="tiles" id="tiles"></div>
+      <div class="grid3">
+        <div class="card"><h2>Taxa de resolução</h2><div class="sub">Concluídos ou eficazes sobre o total</div><div class="gauge" id="g-res"></div></div>
+        <div class="card"><h2>Dentro do prazo</h2><div class="sub">Relatos que não estão vencidos</div><div class="gauge" id="g-prazo"></div></div>
+        <div class="card"><h2>Crítico + alto resolvidos</h2><div class="sub">Resolvidos entre os de risco crítico ou alto</div><div class="gauge" id="g-ca"></div></div>
       </div>
-      <div class="card">
-        <h2>Relatos por mês</h2>
-        <div class="sub">Últimos 12 meses (filtros de risco, status, setor e pesquisa aplicados)</div>
-        <div id="monthly"></div>
+      <div class="grid2">
+        <div class="card"><h2><span class="bad">▲</span> Vencidos</h2><div class="sub">Do maior atraso ao menor — clique para abrir</div><ul class="alist" id="l-venc"></ul></div>
+        <div class="card"><h2><span style="color:var(--warning)">⚠</span> Vencem nos próximos 3 dias</h2><div class="sub">Em aberto, ainda no prazo</div><ul class="alist" id="l-3d"></ul></div>
       </div>
-    </div>
+      <div class="grid2">
+        <div class="card"><h2>Comparativo mês a mês</h2><div class="sub" id="mes-l">—</div>
+          <div class="legend"><span><i style="background:var(--bar)"></i>Relatos no mês</span><span><i style="background:var(--bar2)"></i>Desses, já resolvidos</span></div>
+          <div id="c-mes"></div></div>
+        <div class="card"><h2>Relatos por semana</h2><div class="sub">Últimas 12 semanas (semana começa na segunda)</div><div id="c-sem"></div></div>
+      </div>
+    </section>
 
-    <div class="grid2">
-      <div class="card">
-        <h2>Grau de risco</h2>
-        <div class="sub">Quantidade de relatos por risco</div>
-        <div id="by-risk"></div>
+    <section class="view" id="v-bird">
+      <div class="grid2">
+        <div class="card"><h2>Pirâmide de Bird</h2><div class="sub">Relatos do período por nível — mesmos 5 níveis do aplicativo</div><div id="pyramid"></div></div>
+        <div class="card"><h2>Leitura da pirâmide</h2><div class="sub">Quanto mais desvios e quase acidentes forem relatados e tratados, menor a chance de acidentes</div><div id="bird-txt"></div></div>
       </div>
-      <div class="card">
-        <h2>Status das ações</h2>
-        <div class="sub">Situação atual dos relatos</div>
-        <div id="by-status"></div>
-      </div>
-    </div>
+      <div class="card mb"><h2>Situação por nível</h2><div class="sub">&nbsp;</div>
+        <div class="legend"><span><i style="background:var(--good)"></i>Resolvido</span><span><i style="background:var(--warning)"></i>No prazo</span><span><i style="background:var(--critical)"></i>Vencido</span></div>
+        <div id="b-niv"></div></div>
+    </section>
 
-    <div class="grid2">
-      <div class="card">
-        <h2>Setores com mais relatos</h2>
-        <div class="sub">Top 6</div>
-        <div id="by-sector"></div>
+    <section class="view" id="v-risco">
+      <div class="tiles" id="risk-tiles"></div>
+      <div class="grid2">
+        <div class="card"><h2>Matriz de risco (Probabilidade × Severidade)</h2><div class="sub">Quantidade de relatos em cada combinação</div>
+          <div class="legend"><span><i style="background:var(--good)"></i>Baixo 1–3</span><span><i style="background:var(--warning)"></i>Médio 4–6</span><span><i style="background:var(--serious)"></i>Alto 8–9</span><span><i style="background:var(--critical)"></i>Crítico 12–16</span></div>
+          <div id="matrix"></div><div class="sub" id="mx-res" style="margin-top:10px"></div></div>
+        <div class="card"><h2>Situação por grau de risco</h2><div class="sub">&nbsp;</div>
+          <div class="legend"><span><i style="background:var(--good)"></i>Resolvido</span><span><i style="background:var(--warning)"></i>No prazo</span><span><i style="background:var(--critical)"></i>Vencido</span></div>
+          <div id="b-risco"></div></div>
       </div>
-      <div class="card">
-        <h2>Locais com mais relatos</h2>
-        <div class="sub">Top 6</div>
-        <div id="by-location"></div>
-      </div>
-    </div>
+    </section>
 
-    <div class="grid2">
-      <div class="card">
-        <h2>Matriz de risco (Probabilidade × Severidade)</h2>
-        <div class="sub">Quantidade de relatos em cada combinação — quanto mais escuro, mais relatos</div>
-        <div id="matrix"></div>
+    <section class="view" id="v-causas">
+      <div class="grid2">
+        <div class="card"><h2>Tipo de ocorrência</h2><div class="sub">Quantidade por tipo</div><div id="b-tipo"></div></div>
+        <div class="card"><h2>Categoria da causa (6M)</h2><div class="sub">Mão de obra, máquina, método, material, meio ambiente, medida</div><div id="b-6m"></div></div>
       </div>
-      <div class="card">
-        <h2>Ações atrasadas</h2>
-        <div class="sub">Prazo vencido e ação não concluída</div>
-        <div id="late"></div>
+      <div class="grid2">
+        <div class="card"><h2>Principais causas</h2><div class="sub">Top 8</div><div id="b-causa"></div></div>
+        <div class="card"><h2>Causas secundárias</h2><div class="sub">Top 8</div><div id="b-causa2"></div></div>
       </div>
-    </div>
+      <div class="grid2">
+        <div class="card"><h2>Categoria da situação encontrada</h2><div class="sub">Quantidade por categoria</div><div id="b-sitcat"></div></div>
+        <div class="card"><h2>Situações mais encontradas</h2><div class="sub">Top 8</div><div id="b-sit"></div></div>
+      </div>
+    </section>
 
-    <div class="card" style="margin-bottom:12px">
-      <h2>Antes e depois</h2>
-      <div class="sub">Relatos do período com foto do problema e foto depois de resolvido (mais recentes primeiro) — clique para ver os detalhes</div>
-      <div id="gallery"></div>
-    </div>
-
-    <div class="card">
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-        <div style="flex:1"><h2>Relatos</h2><div class="sub" id="table-sub">—</div></div>
-        <button class="btn" id="btn-csv" type="button">Baixar planilha (CSV)</button>
+    <section class="view" id="v-locais">
+      <div class="legend"><span><i style="background:var(--good)"></i>Resolvido</span><span><i style="background:var(--warning)"></i>No prazo</span><span><i style="background:var(--critical)"></i>Vencido</span></div>
+      <div class="grid2">
+        <div class="card"><h2>Locais com mais relatos</h2><div class="sub">Top 10</div><div id="b-local"></div></div>
+        <div class="card"><h2>Setores onde aconteceu</h2><div class="sub">Top 10</div><div id="b-setor"></div></div>
       </div>
-      <div class="tablewrap"><table id="table"></table></div>
-      <div class="pager" id="pager"></div>
-    </div>
+      <div class="grid2">
+        <div class="card"><h2>Setor responsável pela resolução</h2><div class="sub">Top 10</div><div id="b-setresp"></div></div>
+        <div class="card"><h2>Condição climática</h2><div class="sub">Quantidade por clima registrado</div><div id="b-clima"></div></div>
+      </div>
+    </section>
+
+    <section class="view" id="v-resp">
+      <div class="card mb"><h2>Carga por responsável pela resolução</h2><div class="sub">Passe o mouse para ver o tempo médio de resolução de cada um</div>
+        <div class="legend"><span><i style="background:var(--good)"></i>Resolvido</span><span><i style="background:var(--warning)"></i>No prazo</span><span><i style="background:var(--critical)"></i>Vencido</span></div>
+        <div id="b-resp"></div></div>
+      <div class="grid2">
+        <div class="card"><h2>Quem mais relata</h2><div class="sub">Top 10 colaboradores</div><div id="b-rel"></div></div>
+        <div class="card"><h2>Aparelhos que mais lançam</h2><div class="sub">Celulares que registraram os relatos</div><div id="b-dev"></div></div>
+      </div>
+    </section>
+
+    <section class="view" id="v-valid">
+      <div class="tiles" id="val-tiles"></div>
+      <div class="grid3">
+        <div class="card"><h2>Validado pelo supervisor</h2><div class="sub">&nbsp;</div><div class="gauge" id="g-sup"></div></div>
+        <div class="card"><h2>Validado pelo EHS</h2><div class="sub">&nbsp;</div><div class="gauge" id="g-ehs"></div></div>
+        <div class="card"><h2>Com evidência (foto)</h2><div class="sub">&nbsp;</div><div class="gauge" id="g-evi"></div></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><h2>Avaliação de eficácia</h2><div class="sub">Entre os relatos do período</div><div id="b-efic"></div></div>
+        <div class="card"><h2>Resolvidos aguardando validação do EHS</h2><div class="sub">Concluídos ou eficazes sem a validação do EHS</div><ul class="alist" id="l-semehs"></ul></div>
+      </div>
+    </section>
+
+    <section class="view" id="v-pend">
+      <div class="card"><h2>Pendências — do mais atrasado ao mais recente</h2><div class="sub" id="pend-sub">—</div>
+        <div class="tablewrap"><table id="t-pend"></table></div></div>
+    </section>
+
+    <section class="view" id="v-fotos">
+      <div class="card"><h2>Antes e depois</h2><div class="sub">Relatos do período com foto — os que já têm a foto de resolvido aparecem primeiro. Clique para ver os detalhes.</div>
+        <div id="gallery"></div><div class="pager" id="gal-pager"></div></div>
+    </section>
+
+    <section class="view" id="v-todos">
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <div style="flex:1"><h2>Todos os relatos</h2><div class="sub" id="table-sub">—</div></div>
+          <button class="btn noprint" id="btn-csv" type="button">⬇ Baixar planilha (CSV)</button>
+        </div>
+        <div class="tablewrap"><table id="table"></table></div>
+        <div class="pager" id="pager"></div>
+      </div>
+    </section>
+
+    <section class="view" id="v-resumo">
+      <div class="card resumo">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <div style="flex:1"><h2>Resumo para reunião</h2><div class="sub" id="res-sub">—</div></div>
+          <button class="btn noprint" id="btn-print" type="button">🖨 Imprimir / salvar PDF</button>
+        </div>
+        <p class="lead" id="res-lead">—</p>
+        <p class="lead" id="res-mes"></p>
+        <h3>1. Crítico e alto em aberto</h3><ul class="alist" id="r-ca"></ul>
+        <h3>2. Vencidos — do maior atraso ao menor</h3><ul class="alist" id="r-venc"></ul>
+        <h3>3. Vencem nos próximos 3 dias</h3><ul class="alist" id="r-3d"></ul>
+        <h3>4. Onde mais acontece</h3><div id="r-top"></div>
+      </div>
+    </section>
+
+    <details class="foot">
+      <summary>Como os números são calculados</summary>
+      <ul>
+        <li><b>Fonte:</b> relatos enviados pelo aplicativo para a nuvem (Supabase) da sua empresa. Atualiza sozinho quando chega um relato novo.</li>
+        <li><b>Resolvido:</b> status "Concluído" ou "Eficaz". <b>Em aberto:</b> "Pendente" ou "Em tratativa".</li>
+        <li><b>Vencido:</b> em aberto e com prazo anterior a hoje. Muda a cada dia, mesmo sem relatos novos.</li>
+        <li><b>Cancelados:</b> ficam no histórico, mas não entram em nenhum indicador, gráfico ou lista (a não ser que você escolha o status "Cancelado").</li>
+        <li><b>Período:</b> pela data da ocorrência. Os atalhos e as datas De/Até mudam todas as análises. O comparativo mês a mês e as semanas mostram sempre os últimos 12 meses/semanas.</li>
+        <li><b>Pirâmide de Bird:</b> N1 junta acidente grave e fatalidade, igual ao aplicativo.</li>
+        <li><b>Matriz de risco:</b> escala do formulário do app — Baixo 1–3, Médio 4–6, Alto 8–9, Crítico 12–16.</li>
+        <li><b>Tempo médio de resolução:</b> da data da ocorrência até a data de conclusão, só para relatos resolvidos com as duas datas.</li>
+        <li><b>Modo TV:</b> troca de análise sozinho a cada 15 segundos (menos "Todos os relatos" e "Resumo").</li>
+      </ul>
+    </details>
   </main>
 </section>
 
 <dialog id="detail">
   <div class="dlg-h"><strong id="detail-title" style="flex:1">Relato</strong><button class="btn" type="button" id="detail-close">Fechar</button></div>
-  <div class="dlg-b"><div class="photos" id="detail-photos" style="margin:0 0 16px"></div><dl class="kv" id="detail-body"></dl></div>
+  <div class="dlg-b"><div class="photos" id="detail-photos"></div><dl class="kv" id="detail-body"></dl></div>
 </dialog>
 
 <div id="tip" role="tooltip"></div>
@@ -301,39 +470,52 @@
   // Chave pública (publishable) — feita para ficar no navegador. A segurança vem do login + regras RLS do banco.
   const SUPABASE_URL = 'https://nryxnztthwjcmzoxjvxq.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_WSwYT-i7MvzvgCjRi5fVlA_S2g5o7q8';
-  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-    auth: { persistSession: true, autoRefreshToken: true }
-  });
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const nf = new Intl.NumberFormat('pt-BR');
   const pf = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+  const norm = (v) => String(v ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
-  // Mesmos 5 níveis da Pirâmide de Bird do aplicativo (Fatal e Grave juntos no topo)
   const LEVELS = [
-    { ids: ['Fatal', 'Grave'], code: 'N1', label: 'Acidente Grave / Fatalidade', color: '#b42323' },
-    { ids: ['Sérias'],         code: 'N2', label: 'Acidente Leve (Com lesão)',   color: '#dc3c3d' },
+    { ids: ['Fatal', 'Grave'], code: 'N1', label: 'Acidente Grave / Fatalidade', color: '#9b1c1c' },
+    { ids: ['Sérias'],         code: 'N2', label: 'Acidente Leve (Com lesão)',   color: '#d63a3b' },
     { ids: ['Moderadas'],      code: 'N3', label: 'Dano Material (Sem lesão)',   color: '#e8743b' },
     { ids: ['Leves'],          code: 'N4', label: 'Incidente / Quase Acidente',  color: '#c98a00' },
     { ids: ['Desvios'],        code: 'N5', label: 'Atos e Condições Inseguras',  color: '#5b7083' }
   ];
-  const levelName = (lv) => { const l = LEVELS.find(x => x.ids.includes(lv)); return l ? l.label : (lv || '—'); };
+  const levelIdx = (lv) => LEVELS.findIndex(x => x.ids.includes(lv));
+  const levelName = (lv) => { const l = LEVELS[levelIdx(lv)]; return l ? `${l.code} · ${l.label}` : (lv || '—'); };
   const RISKS = [
-    { id: 'CRÍTICO', color: 'var(--critical)', icon: '▲' },
-    { id: 'ALTO',    color: 'var(--serious)',  icon: '◆' },
-    { id: 'MÉDIO',   color: 'var(--warning)',  icon: '●' },
-    { id: 'BAIXO',   color: 'var(--good)',     icon: '✓' }
+    { id: 'CRÍTICO', label: 'Crítico', color: 'var(--critical)', icon: '▲' },
+    { id: 'ALTO',    label: 'Alto',    color: 'var(--serious)',  icon: '◆' },
+    { id: 'MÉDIO',   label: 'Médio',   color: 'var(--warning)',  icon: '●' },
+    { id: 'BAIXO',   label: 'Baixo',   color: 'var(--good)',     icon: '✓' }
   ];
-  const STATUSES = ['Pendente', 'Em tratativa', 'Concluído', 'Eficaz', 'Cancelado'];
-  const CLOSED = new Set(['Concluído', 'Eficaz', 'Cancelado']);
+  const RORD = { 'CRÍTICO': 0, 'ALTO': 1, 'MÉDIO': 2, 'BAIXO': 3, '': 4 };
+  const riskKey = (r) => { const n = norm(r); return n.startsWith('crit') ? 'CRÍTICO' : n.startsWith('alt') ? 'ALTO' : n.startsWith('med') ? 'MÉDIO' : n.startsWith('baix') ? 'BAIXO' : ''; };
+  const riskLabel = (k) => (RISKS.find(r => r.id === k) || {}).label;
+  const statusKey = (s) => { const n = norm(s); return n === 'em tratativa' ? 'Em tratativa' : n === 'pendente' ? 'Pendente' : n.startsWith('conclu') ? 'Concluído' : n === 'eficaz' ? 'Eficaz' : n.startsWith('cancel') ? 'Cancelado' : (s || '—'); };
+  const SITCOL = { 'Resolvido': 'var(--good)', 'No prazo': 'var(--warning)', 'Vencido': 'var(--critical)' };
 
-  let all = [];
-  let sortKey = 'occurred_at', sortDir = -1, page = 0;
-  const PAGE = 25;
-  let channel = null, pollTimer = null;
+  const pad = (n) => String(n).padStart(2, '0');
+  const today0 = () => { const d = new Date(); d.setHours(0,0,0,0); return d; };
+  const parseAny = (s) => {
+    if (!s) return null; const t = String(s).trim();
+    let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(t); if (m) return new Date(+m[1], +m[2]-1, +m[3]);
+    m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(t); if (m) return new Date(+m[3], +m[2]-1, +m[1]);
+    return null;
+  };
+  const br = (s) => { if (!s) return '—'; const d = parseAny(s); return d ? d.toLocaleDateString('pt-BR') : (String(s).trim() || '—'); };
+  const daysBetween = (a, b) => Math.round((b - a) / 86400000);
+  const pct = (a, b) => b ? Math.round(a * 100 / b) : 0;
 
-  // ---------- Tooltip ----------
+  let all = [], rows = [], view = 'v-geral';
+  const DEF = { period: '90', de: '', ate: '', risk: '', status: '', sector: '', q: '', resp: '', rel: '', sup: '', ehs: '', dev: '', idn: '' };
+  const S = { ...DEF };
+
+  // Tooltip
   const tip = $('tip');
   document.addEventListener('mousemove', (e) => {
     const t = e.target.closest('[data-tip]');
@@ -344,11 +526,8 @@
     tip.style.left = x + 'px'; tip.style.top = y + 'px'; tip.style.opacity = 1;
   });
 
-  // ---------- Datas ----------
-  const today0 = () => { const d = new Date(); d.setHours(0,0,0,0); return d; };
-  const parseISO = (s) => { if (!s) return null; const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s); return m ? new Date(+m[1], +m[2]-1, +m[3]) : null; };
-  const br = (s) => { if (!s) return '—'; const d = parseISO(s); if (d) return d.toLocaleDateString('pt-BR'); return String(s).trim() || '—'; };
-  const isLate = (o) => { const d = parseISO(o.deadline); return !!d && d < today0() && !CLOSED.has(o.status); };
+  const tickClock = () => { const d = new Date(); $('clock').textContent = d.toLocaleDateString('pt-BR') + ' · ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
+  tickClock(); setInterval(tickClock, 15000);
 
   // ---------- Auth ----------
   async function init() {
@@ -356,255 +535,386 @@
     if (data.session) await enterApp(); else showLogin();
     sb.auth.onAuthStateChange((evt) => { if (evt === 'SIGNED_OUT') showLogin(); });
   }
-  function showLogin() {
-    stopLive();
-    $('app').classList.add('hidden'); $('login').classList.remove('hidden');
-    $('password').value = '';
-  }
+  function showLogin() { stopLive(); $('app').classList.add('hidden'); $('login').classList.remove('hidden'); $('password').value = ''; }
   $('login-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    $('login-msg').textContent = '';
+    e.preventDefault(); $('login-msg').textContent = '';
     $('btn-login').disabled = true; $('btn-login').textContent = 'Entrando…';
     const { error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('password').value });
     $('btn-login').disabled = false; $('btn-login').textContent = 'Entrar';
-    if (error) {
-      $('login-msg').textContent = /invalid/i.test(error.message) ? 'E-mail ou senha incorretos.' : 'Não foi possível entrar: ' + error.message;
-      return;
-    }
+    if (error) { $('login-msg').textContent = /invalid/i.test(error.message) ? 'E-mail ou senha incorretos.' : 'Não foi possível entrar: ' + error.message; return; }
     await enterApp();
   });
   $('btn-logout').addEventListener('click', async () => { await sb.auth.signOut(); showLogin(); });
 
   async function enterApp() {
     $('login').classList.add('hidden'); $('app').classList.remove('hidden');
-    await loadCompany();
-    await loadData();
-    startLive();
+    const h = (location.hash || '').slice(1); if (h && $(h) && $(h).classList.contains('view')) showView(h);
+    await loadCompany(); await loadData(); startLive();
   }
-
   async function loadCompany() {
     let name = '';
-    try {
-      const { data } = await sb.from('companies').select('name').limit(1);
-      name = data && data[0] && data[0].name;
-    } catch (_) {}
+    try { const { data } = await sb.from('companies').select('name').limit(1); name = data && data[0] && data[0].name; } catch (_) {}
     if (!name) {
       try {
         const { data: u } = await sb.auth.getUser();
         const { data: p } = await sb.from('perfis').select('empresa_id').eq('user_id', u.user.id).limit(1);
-        if (p && p[0]) {
-          const { data: e } = await sb.from('empresas').select('nome').eq('id', p[0].empresa_id).limit(1);
-          name = e && e[0] && e[0].nome;
-        }
+        if (p && p[0]) { const { data: e } = await sb.from('empresas').select('nome').eq('id', p[0].empresa_id).limit(1); name = e && e[0] && e[0].nome; }
       } catch (_) {}
     }
     $('company-name').textContent = name || 'Empresa';
   }
 
-  // ---------- Dados ----------
   async function loadData() {
     $('live-text').textContent = 'Atualizando…';
-    const rows = [];
-    const step = 1000;
+    const out = []; const step = 1000;
     for (let from = 0; ; from += step) {
       const { data, error } = await sb.from('occurrences').select('*')
-        .order('occurred_at', { ascending: false }).order('created_at', { ascending: false })
-        .range(from, from + step - 1);
-      if (error) {
-        $('live-text').textContent = 'Erro ao carregar';
-        $('tiles').innerHTML = `<div class="card empty">Não foi possível carregar os relatos: ${esc(error.message)}</div>`;
-        return;
-      }
-      rows.push(...data);
-      if (data.length < step) break;
+        .order('occurred_at', { ascending: false }).order('created_at', { ascending: false }).range(from, from + step - 1);
+      if (error) { $('live-text').textContent = 'Erro ao carregar'; $('tiles').innerHTML = `<div class="card empty">Não foi possível carregar os relatos: ${esc(error.message)}</div>`; return; }
+      out.push(...data); if (data.length < step) break;
     }
-    all = rows;
-    fillSectorFilter();
-    render();
+    all = out; enrich(); fillLists(); render();
     $('live-text').textContent = 'Atualizado às ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   }
+  function enrich() {
+    const t = today0();
+    rows = all.map(o => {
+      const st = statusKey(o.status);
+      const resolved = st === 'Concluído' || st === 'Eficaz';
+      const open = st === 'Pendente' || st === 'Em tratativa';
+      const dl = parseAny(o.deadline), oc = parseAny(o.occurred_at), cp = parseAny(o.completed_at);
+      const late = open && !!dl && dl < t;
+      const parts = String(o.situation || '').split(' — ');
+      return { ...o, _st: st, _risk: riskKey(o.risk), _resolved: resolved, _open: open, _late: late,
+        _sit: st === 'Cancelado' ? 'Cancelado' : resolved ? 'Resolvido' : late ? 'Vencido' : 'No prazo',
+        _dl: dl, _oc: oc, _cp: cp, _atraso: late ? daysBetween(dl, t) : 0, _paraVencer: (open && dl && !late) ? daysBetween(t, dl) : null,
+        _sitCat: parts.length > 1 ? parts[0].trim() : '', _sitItem: (parts.length > 1 ? parts.slice(1).join(' — ') : parts[0]).trim(),
+        _resDias: resolved && oc && cp ? Math.max(0, daysBetween(oc, cp)) : null };
+    });
+  }
+  function fillLists() {
+    const uniq = (f) => [...new Set(rows.map(f).map(v => String(v || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    const sel = $('f-sector'); const cur = sel.value; const sectors = uniq(o => o.sector);
+    sel.innerHTML = '<option value="">Todos</option>' + sectors.map(s => `<option>${esc(s)}</option>`).join('');
+    if (sectors.includes(cur)) sel.value = cur;
+    const dl = (id, f) => { $(id).innerHTML = uniq(f).map(v => `<option value="${esc(v)}">`).join(''); };
+    dl('dl-resp', o => o.responsible); dl('dl-rel', o => o.collaborator); dl('dl-sup', o => o.supervisor_validator_name);
+    dl('dl-ehs', o => o.ehs_validator_name); dl('dl-dev', o => o.device_name);
+  }
 
+  let channel = null, pollTimer = null, reloadT = null;
   function startLive() {
     stopLive();
-    channel = sb.channel('occ-live')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'occurrences' }, () => debounceReload())
+    channel = sb.channel('occ-live').on('postgres_changes', { event: '*', schema: 'public', table: 'occurrences' }, () => { clearTimeout(reloadT); reloadT = setTimeout(loadData, 1200); })
       .subscribe((status) => { $('live-dot').classList.toggle('on', status === 'SUBSCRIBED'); });
     pollTimer = setInterval(loadData, 5 * 60 * 1000);
   }
-  function stopLive() {
-    if (channel) { sb.removeChannel(channel); channel = null; }
-    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
-    $('live-dot').classList.remove('on');
-  }
-  let reloadT = null;
-  function debounceReload() { clearTimeout(reloadT); reloadT = setTimeout(loadData, 1200); }
+  function stopLive() { if (channel) { sb.removeChannel(channel); channel = null; } if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } $('live-dot').classList.remove('on'); }
   $('btn-refresh').addEventListener('click', loadData);
 
-  function fillSectorFilter() {
-    const sel = $('f-sector'); const cur = sel.value;
-    const sectors = [...new Set(all.map(o => (o.sector || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
-    sel.innerHTML = '<option value="">Todos</option>' + sectors.map(s => `<option>${esc(s)}</option>`).join('');
-    if (sectors.includes(cur)) sel.value = cur;
-  }
-
   // ---------- Filtros ----------
-  function periodStart() {
-    const v = $('f-period').value; const t = today0();
-    if (v === 'tudo') return null;
-    if (v === 'ano') return new Date(t.getFullYear(), 0, 1);
-    const d = new Date(t); d.setDate(d.getDate() - (+v - 1)); return d;
+  function range() {
+    const t = today0();
+    if (S.de || S.ate) return { s: S.de ? parseAny(S.de) : null, e: S.ate ? parseAny(S.ate) : null };
+    if (S.period === 'tudo') return { s: null, e: null };
+    if (S.period === 'mes') return { s: new Date(t.getFullYear(), t.getMonth(), 1), e: null };
+    if (S.period === 'ano') return { s: new Date(t.getFullYear(), 0, 1), e: null };
+    const d = new Date(t); d.setDate(d.getDate() - (+S.period - 1)); return { s: d, e: null };
   }
+  function inPeriod(o) { const r = range(); if (!r.s && !r.e) return true; if (!o._oc) return false; return (!r.s || o._oc >= r.s) && (!r.e || o._oc <= r.e); }
   function baseFilter(o) {
-    const r = $('f-risk').value, st = $('f-status').value, sec = $('f-sector').value;
-    const q = $('f-q').value.trim().toLowerCase();
-    if (r && o.risk !== r) return false;
-    if (st) { if (o.status !== st) return false; }
-    else if (o.status === 'Cancelado') return false;
-    if (sec && (o.sector || '').trim() !== sec) return false;
-    if (q) {
-      const hay = [o.title, o.description, o.location, o.sector, o.collaborator, o.responsible, o.responsible_sector, o.cause, o.situation, o.type].join(' ').toLowerCase();
-      if (!hay.includes(q)) return false;
+    if (S.risk && o._risk !== S.risk) return false;
+    if (S.status === 'aberto') { if (!o._open) return false; }
+    else if (S.status === 'vencido') { if (!o._late) return false; }
+    else if (S.status) { if (o._st !== S.status) return false; }
+    else if (o._st === 'Cancelado') return false;
+    if (S.sector && String(o.sector || '').trim() !== S.sector) return false;
+    const has = (v, q) => !q || norm(v).includes(norm(q));
+    if (!has(o.responsible, S.resp) || !has(o.collaborator, S.rel) || !has(o.supervisor_validator_name, S.sup) || !has(o.ehs_validator_name, S.ehs) || !has(o.device_name, S.dev)) return false;
+    if (S.idn && String(o.local_id ?? '') !== S.idn.trim()) return false;
+    if (S.q) {
+      const hay = norm([o.title, o.description, o.location, o.sector, o.collaborator, o.responsible, o.responsible_sector, o.cause, o.secondary_cause, o.cause_category, o.situation, o.type, o.immediate_action, o.preventive_action, o.solution_description].join(' '));
+      if (!hay.includes(norm(S.q))) return false;
     }
     return true;
   }
-  function inPeriod(o) {
-    const s = periodStart(); if (!s) return true;
-    const d = parseISO(o.occurred_at); return !!d && d >= s;
+  const filtered = () => rows.filter(baseFilter).filter(inPeriod);
+
+  const setChip = (wrap, attr, val) => $(wrap).querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset[attr] === val));
+  const reset = () => { page = 0; galPage = 0; render(); };
+  $('f-period').addEventListener('click', (e) => { const c = e.target.closest('.chip'); if (!c) return; S.period = c.dataset.p; S.de = S.ate = ''; $('f-de').value = $('f-ate').value = ''; setChip('f-period', 'p', S.period); reset(); });
+  ['f-de', 'f-ate'].forEach(id => $(id).addEventListener('change', () => {
+    S.de = $('f-de').value; S.ate = $('f-ate').value;
+    if (S.de && S.ate && S.de > S.ate) { [S.de, S.ate] = [S.ate, S.de]; $('f-de').value = S.de; $('f-ate').value = S.ate; }
+    setChip('f-period', 'p', (S.de || S.ate) ? '__' : S.period); reset();
+  }));
+  $('f-risk').addEventListener('click', (e) => { const c = e.target.closest('.chip'); if (!c) return; S.risk = c.dataset.r; setChip('f-risk', 'r', S.risk); reset(); });
+  $('f-status').addEventListener('change', () => { S.status = $('f-status').value; reset(); });
+  $('f-sector').addEventListener('change', () => { S.sector = $('f-sector').value; reset(); });
+  let qT = null;
+  const TXT = { 'f-q': 'q', 'a-resp': 'resp', 'a-rel': 'rel', 'a-sup': 'sup', 'a-ehs': 'ehs', 'a-dev': 'dev', 'a-id': 'idn' };
+  Object.entries(TXT).forEach(([id, k]) => $(id).addEventListener('input', () => { clearTimeout(qT); qT = setTimeout(() => { S[k] = $(id).value.trim(); reset(); }, 220); }));
+  function clearFilters() {
+    Object.assign(S, DEF);
+    ['f-de', 'f-ate', 'f-status', 'f-sector', ...Object.keys(TXT)].forEach(id => { $(id).value = ''; });
+    setChip('f-period', 'p', '90'); setChip('f-risk', 'r', ''); reset();
   }
-  ['f-period','f-risk','f-status','f-sector'].forEach(id => $(id).addEventListener('change', () => { page = 0; render(); }));
-  let qT = null; $('f-q').addEventListener('input', () => { clearTimeout(qT); qT = setTimeout(() => { page = 0; render(); }, 200); });
+  function perText() { const r = range(); return (!r.s && !r.e) ? 'todo o período' : `${r.s ? r.s.toLocaleDateString('pt-BR') : 'início'} a ${r.e ? r.e.toLocaleDateString('pt-BR') : 'hoje'}`; }
+  function renderFilterSummary(n) {
+    const parts = [];
+    if (S.risk) parts.push('risco ' + riskLabel(S.risk));
+    if (S.status) parts.push('status ' + ($('f-status').selectedOptions[0] || {}).text);
+    if (S.sector) parts.push('setor ' + S.sector);
+    [['q', 'pesquisa'], ['resp', 'responsável'], ['rel', 'relatado por'], ['sup', 'supervisor'], ['ehs', 'EHS'], ['dev', 'aparelho'], ['idn', 'nº']].forEach(([k, l]) => { if (S[k]) parts.push(`${l} "${S[k]}"`); });
+    const changed = parts.length || S.period !== '90' || S.de || S.ate;
+    $('fsum').innerHTML = `<span><b>${nf.format(n)}</b> relato(s) · ${esc(perText())}${parts.length ? ' · ' + esc(parts.join(' · ')) : ''}</span>` + (changed ? ' <button class="linkbtn" id="f-clear">Limpar filtros</button>' : '');
+    const b = $('f-clear'); if (b) b.onclick = clearFilters;
+    if (S.resp || S.rel || S.sup || S.ehs || S.dev || S.idn) $('adv').open = true;
+  }
+
+  // ---------- Abas / TV / tela cheia ----------
+  const ORDEM = ['v-geral', 'v-bird', 'v-risco', 'v-causas', 'v-locais', 'v-resp', 'v-valid', 'v-pend', 'v-fotos'];
+  function showView(id) {
+    view = id;
+    document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === id));
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.v === id));
+    history.replaceState(null, '', '#' + id);
+    if (id === 'v-fotos' && rows.length) renderGallery(filtered());
+  }
+  $('tabs').addEventListener('click', (e) => { const t = e.target.closest('.tab'); if (t) showView(t.dataset.v); });
+  let tvTimer = null;
+  $('btn-tv').addEventListener('click', () => {
+    if (tvTimer) { clearInterval(tvTimer); tvTimer = null; $('btn-tv').classList.remove('on'); $('btn-tv').textContent = '▶ Modo TV'; document.body.classList.remove('tv'); return; }
+    tvTimer = setInterval(() => showView(ORDEM[(Math.max(0, ORDEM.indexOf(view)) + 1) % ORDEM.length]), 15000);
+    $('btn-tv').classList.add('on'); $('btn-tv').textContent = '■ Parar Modo TV'; document.body.classList.add('tv');
+  });
+  $('btn-fs').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else document.documentElement.requestFullscreen().catch(() => {}); });
+  document.addEventListener('fullscreenchange', () => { const on = !!document.fullscreenElement; $('btn-fs').classList.toggle('on', on); $('btn-fs').textContent = on ? '✕ Sair da tela cheia' : '⛶ Tela cheia'; });
+  $('btn-print').addEventListener('click', () => window.print());
+
+  // ---------- Componentes ----------
+  function tile(k, v, s, color, cls) { return `<div class="tile" style="--tc:${color || 'var(--accent)'}"><div class="k">${k}</div><div class="v ${cls || ''}">${v}</div><div class="s">${s || '&nbsp;'}</div></div>`; }
+  function gauge(el, value, label) {
+    const v = Math.max(0, Math.min(100, value || 0));
+    const col = v >= 80 ? 'var(--good)' : v >= 50 ? 'var(--warning)' : 'var(--critical)';
+    const a = Math.PI * (1 - v / 100), r = 80, cx = 100, cy = 96;
+    const x = cx + r * Math.cos(a), y = cy - r * Math.sin(a);
+    $(el).innerHTML = `<svg viewBox="0 0 200 112" role="img" aria-label="${v}%">
+      <path d="M20 96 A80 80 0 0 1 180 96" fill="none" stroke="var(--grid)" stroke-width="22"/>
+      ${v > 0 ? `<path d="M20 96 A80 80 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}" fill="none" stroke="${col}" stroke-width="22"/>` : ''}
+      <text x="100" y="92" text-anchor="middle" font-size="32" font-weight="800" fill="var(--ink)">${v}%</text></svg>
+      <div class="gl">${label || ''}</div>`;
+  }
+  function hbars(el, items, opt = {}) {
+    const box = $(el);
+    if (!items.length || !items.some(i => i.n)) { box.innerHTML = '<div class="empty">Nenhum registro no período selecionado.</div>'; return; }
+    const max = Math.max(1, ...items.map(i => i.n));
+    const total = opt.total || items.reduce((a, b) => a + b.n, 0);
+    box.innerHTML = '<div class="hbars">' + items.map(i => {
+      const segs = i.segs ? i.segs.filter(s => s.n).map(s => `<div class="seg" style="width:${s.n * 100 / max}%;background:${s.c}"></div>`).join('')
+        : `<div class="seg" style="width:${i.n * 100 / max}%;background:${i.color || 'var(--bar)'}"></div>`;
+      const t = `<b>${esc(i.label)}</b><br>${nf.format(i.n)} relato(s)${total ? ' · ' + pf.format(i.n * 100 / total) + '%' : ''}` +
+        (i.segs ? '<br>' + i.segs.map(s => `${s.l}: ${nf.format(s.n)}`).join(' · ') : '') + (i.extra ? '<br>' + esc(i.extra) : '');
+      return `<div class="hrow" data-tip="${esc(t)}"><div class="lab">${i.icon ? `<span class="tag"><span style="color:${i.color}">${i.icon}</span>${esc(i.label)}</span>` : esc(i.label)}</div>
+        <div class="track">${segs}</div><div class="num">${nf.format(i.n)}</div></div>`;
+    }).join('') + '</div>';
+  }
+  const sitSegs = (list) => [
+    { l: 'Resolvido', c: SITCOL['Resolvido'], n: list.filter(o => o._sit === 'Resolvido').length },
+    { l: 'No prazo', c: SITCOL['No prazo'], n: list.filter(o => o._sit === 'No prazo').length },
+    { l: 'Vencido', c: SITCOL['Vencido'], n: list.filter(o => o._sit === 'Vencido').length }];
+  function groupBy(list, f, empty, limit, stacked) {
+    const m = new Map();
+    list.forEach(o => { const k = String(f(o) || '').trim() || empty; if (!k) return; if (!m.has(k)) m.set(k, []); m.get(k).push(o); });
+    let items = [...m.entries()].map(([label, l]) => ({ label, n: l.length, list: l })).sort((a, b) => b.n - a.n || a.label.localeCompare(b.label, 'pt-BR'));
+    if (limit) items = items.slice(0, limit);
+    if (stacked) items.forEach(i => { i.segs = sitSegs(i.list); });
+    return items;
+  }
+  function riskTag(r) { const x = RISKS.find(k => k.id === riskKey(r)); return x ? `<span class="tag"><span style="color:${x.color}">${x.icon}</span>${x.label}</span>` : esc(r || '—'); }
+  function sitPill(o) { const c = o._sit === 'Cancelado' ? 'var(--ink2)' : SITCOL[o._sit]; return `<span class="pill" style="color:${c}">${esc(o._sit)}</span>`; }
+  function alist(el, list, max, emptyTxt) {
+    const box = $(el);
+    if (!list.length) { box.innerHTML = `<li class="ok"><span class="t">${esc(emptyTxt || 'Nenhum.')} ✓</span></li>`; return; }
+    box.innerHTML = list.slice(0, max).map(o => {
+      const d = o._late ? `${nf.format(o._atraso)} dia(s) de atraso` : o._paraVencer != null ? (o._paraVencer === 0 ? 'vence hoje' : `vence em ${o._paraVencer} dia(s)`) : o._resolved ? 'resolvido' : 'sem prazo';
+      return `<li class="${o._late ? 'venc' : o._resolved ? 'ok' : ''}" data-id="${esc(o.id)}"><span class="t">${esc(o.title || o.description || 'Relato')}</span>
+        ${riskTag(o.risk)}<span class="muted">${esc(o.location || o.sector || '—')}</span><span class="muted">Resp.: ${esc(o.responsible || '—')}</span>
+        <span class="muted">Prazo: ${br(o.deadline)}</span><span class="d">${d}</span></li>`;
+    }).join('') + (list.length > max ? `<li><span class="t muted">+ ${list.length - max} outro(s) — veja a aba Pendências.</span></li>` : '');
+  }
+  function columns(el, data, single) {
+    const box = $(el);
+    if (!data.some(d => d.a || d.b)) { box.innerHTML = '<div class="empty">Sem relatos neste intervalo.</div>'; return; }
+    const max = Math.max(1, ...data.map(d => Math.max(d.a, d.b || 0)));
+    box.innerHTML = `<div class="cols">${data.map(d => `<div class="col" data-tip="${esc(d.tip)}">
+      <div class="c ${single ? 'single' : ''}" style="height:${d.a * 100 / max}%;background:var(--bar)">${d.a ? `<span>${nf.format(d.a)}</span>` : ''}</div>
+      ${single ? '' : `<div class="c" style="height:${d.b * 100 / max}%;background:var(--bar2)">${d.b ? `<span>${nf.format(d.b)}</span>` : ''}</div>`}</div>`).join('')}</div>
+      <div class="xlabs">${data.map(d => `<span>${esc(d.lab)}</span>`).join('')}</div>`;
+  }
+  function sortList(list, s) {
+    const val = (o) => {
+      if (s.k === '_risk') return RORD[o._risk];
+      if (s.k === '_fotos') { const pi = photoInfo(o); return pi.antes.length + pi.depois.length; }
+      if (s.k === 'level') { const i = levelIdx(o.level); return i < 0 ? null : i; }
+      if (s.k === 'occurred_at') return o._oc ? +o._oc : null;
+      if (s.k === 'deadline') return o._dl ? +o._dl : null;
+      return o[s.k];
+    };
+    return [...list].sort((a, b) => {
+      const x = val(a), y = val(b);
+      if (x == null || x === '') return (y == null || y === '') ? 0 : 1;
+      if (y == null || y === '') return -1;
+      return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'pt-BR', { numeric: true })) * s.dir;
+    });
+  }
 
   // ---------- Render ----------
   function render() {
-    const base = all.filter(baseFilter);
-    const rows = base.filter(inPeriod);
-    renderTiles(rows);
-    renderPyramid(rows);
-    renderMonthly(base);
-    renderRisk(rows);
-    renderStatus(rows);
-    renderTop(rows, 'sector', 'by-sector');
-    renderTop(rows, 'location', 'by-location');
-    renderMatrix(rows);
-    renderLate(rows);
-    renderTable(rows);
-    renderGallery(rows);
+    const base = rows.filter(baseFilter);
+    const f = base.filter(inPeriod);
+    renderFilterSummary(f.length);
+    renderGeral(f, base); renderBird(f); renderRisco(f); renderCausas(f); renderLocais(f);
+    renderResp(f); renderValid(f); renderPend(f); renderTable(f); renderResumo(f, base);
+    if (view === 'v-fotos') renderGallery(f);
   }
 
-  function tile(k, v, s) { return `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s || '&nbsp;'}</div></div>`; }
-  function renderTiles(rows) {
-    const total = rows.length;
-    const open = rows.filter(o => o.status === 'Pendente' || o.status === 'Em tratativa').length;
-    const late = rows.filter(isLate).length;
-    const done = rows.filter(o => o.status === 'Concluído' || o.status === 'Eficaz').length;
-    const crit = rows.filter(o => o.risk === 'CRÍTICO' || o.risk === 'ALTO').length;
-    const canc = all.filter(o => o.status === 'Cancelado' && inPeriod(o)).length;
-    const ehs = rows.filter(o => o.ehs_validation).length;
-    const pct = (a) => total ? pf.format(a * 100 / total) + '%' : '—';
+  function renderGeral(f, base) {
+    const total = f.length, res = f.filter(o => o._resolved).length, late = f.filter(o => o._late).length;
+    const noprazo = f.filter(o => o._sit === 'No prazo').length;
+    const ca = f.filter(o => o._risk === 'CRÍTICO' || o._risk === 'ALTO'); const caRes = ca.filter(o => o._resolved).length;
+    const maior = f.reduce((m, o) => Math.max(m, o._atraso), 0);
+    const v3 = f.filter(o => o._paraVencer != null && o._paraVencer <= 3);
+    const ult = f.reduce((m, o) => (o._oc && (!m || o._oc > m) ? o._oc : m), null);
+    const canc = rows.filter(o => o._st === 'Cancelado' && inPeriod(o)).length;
+    const tr = f.map(o => o._resDias).filter(v => v != null);
+    const tmr = tr.length ? tr.reduce((a, b) => a + b, 0) / tr.length : null;
     $('tiles').innerHTML =
-      tile('Relatos no período', nf.format(total), canc ? `${nf.format(canc)} cancelado(s) fora da conta` : '') +
-      tile('Em aberto', nf.format(open), pct(open) + ' do total') +
-      tile('<span class="flag"><span style="color:var(--critical)">▲</span> Atrasados</span>', nf.format(late), 'prazo vencido') +
-      tile('Concluídos / eficazes', nf.format(done), pct(done) + ' do total') +
-      tile('<span class="flag"><span style="color:var(--serious)">◆</span> Risco alto ou crítico</span>', nf.format(crit), pct(crit) + ' do total') +
-      tile('Validados pelo EHS', nf.format(ehs), pct(ehs) + ' do total');
-  }
-
-  function renderPyramid(rows) {
-    const counts = LEVELS.map(l => rows.filter(o => l.ids.includes(o.level)).length);
-    const total = counts.reduce((a, b) => a + b, 0);
-    if (!total) { $('pyramid').innerHTML = '<div class="empty">Nenhum registro no período selecionado.</div>'; return; }
-    // Largura em formato de pirâmide (topo estreito), independente da quantidade; a quantidade aparece no número.
-    const widths = [42, 56, 70, 85, 100];
-    $('pyramid').innerHTML = '<div class="pyr">' + LEVELS.map((l, i) => {
-      const c = counts[i]; const p = total ? c * 100 / total : 0;
-      return `<div class="prow" data-tip="<b>${esc(l.label)}</b><br>${nf.format(c)} relato(s) · ${pf.format(p)}%">
-        <div class="ptrack"><div class="pfill" style="width:${widths[i]}%;background:${l.color};opacity:${c ? 1 : .35}">${esc(l.code + ' · ' + l.label)}</div></div>
-        <div class="pnum"><b>${nf.format(c)}</b> <span style="color:var(--ink2)">${pf.format(p)}%</span></div>
-      </div>`;
-    }).join('') + '</div>';
-  }
-
-  function renderMonthly(base) {
+      tile('Relatos no período', nf.format(total), canc ? `${nf.format(canc)} cancelado(s) fora da conta` : 'registrados', 'var(--accent)') +
+      tile('Resolvidos', nf.format(res), `${pct(res, total)}% · concluídos ou eficazes`, 'var(--good)') +
+      `<div class="tile" style="--tc:var(--warning)"><div class="k">Em aberto</div><div class="pair"><div><div class="v">${nf.format(noprazo)}</div><div class="s">no prazo</div></div><div><div class="v ${late ? 'bad' : ''}">${nf.format(late)}</div><div class="s">vencidos</div></div></div></div>` +
+      tile('<span style="color:var(--critical)">▲</span> Crítico + alto em aberto', `<span class="${ca.length - caRes ? 'bad' : ''}">${nf.format(ca.length - caRes)}</span>`, `de ${nf.format(ca.length)} no período`, 'var(--critical)') +
+      tile('Maior atraso', `<span class="${maior ? 'bad' : ''}">${nf.format(maior)}</span>`, 'dias além do prazo', 'var(--serious)') +
+      tile('Vencem em 3 dias', `<span class="${v3.length ? 'bad' : ''}">${nf.format(v3.length)}</span>`, 'em aberto, prazo próximo', 'var(--warning)') +
+      tile('Tempo médio de resolução', tmr == null ? '—' : pf.format(tmr), tmr == null ? 'sem datas de conclusão' : `dias · ${nf.format(tr.length)} relato(s) com data`, 'var(--seq5)') +
+      tile('Último relato', ult ? ult.toLocaleDateString('pt-BR') : '—', 'data da ocorrência mais recente', 'var(--seq3)', 'sm');
+    gauge('g-res', pct(res, total), `${nf.format(res)} de ${nf.format(total)}`);
+    gauge('g-prazo', pct(total - late, total), `${nf.format(total - late)} de ${nf.format(total)}`);
+    gauge('g-ca', pct(caRes, ca.length), ca.length ? `${nf.format(caRes)} de ${nf.format(ca.length)}` : 'nenhum crítico/alto no período');
+    alist('l-venc', f.filter(o => o._late).sort((a, b) => b._atraso - a._atraso), 8, 'Nenhum relato vencido');
+    alist('l-3d', v3.sort((a, b) => a._paraVencer - b._paraVencer), 8, 'Nenhum relato vence nos próximos 3 dias');
     const t = today0(); const months = [];
-    for (let i = 11; i >= 0; i--) { const d = new Date(t.getFullYear(), t.getMonth() - i, 1); months.push({ y: d.getFullYear(), m: d.getMonth(), n: 0 }); }
-    base.forEach(o => { const d = parseISO(o.occurred_at); if (!d) return; const b = months.find(x => x.y === d.getFullYear() && x.m === d.getMonth()); if (b) b.n++; });
-    const max = Math.max(1, ...months.map(b => b.n));
-    if (!months.some(b => b.n)) { $('monthly').innerHTML = '<div class="empty">Nenhum relato nos últimos 12 meses.</div>'; return; }
-    const lab = (b) => new Date(b.y, b.m, 1).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
-    const full = (b) => new Date(b.y, b.m, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
-    $('monthly').innerHTML = `<div class="cols">${months.map(b =>
-      `<div class="col" data-tip="<b>${esc(full(b))}</b><br>${nf.format(b.n)} relato(s)">
-        ${b.n ? `<span class="cv">${nf.format(b.n)}</span>` : ''}
-        <div class="c" style="height:${b.n * 100 / max}%"></div></div>`).join('')}</div>
-      <div class="xlabs">${months.map(b => `<span>${esc(lab(b))}</span>`).join('')}</div>`;
+    for (let i = 11; i >= 0; i--) { const d = new Date(t.getFullYear(), t.getMonth() - i, 1); months.push({ y: d.getFullYear(), m: d.getMonth(), a: 0, b: 0 }); }
+    base.forEach(o => { if (!o._oc) return; const b = months.find(x => x.y === o._oc.getFullYear() && x.m === o._oc.getMonth()); if (b) { b.a++; if (o._resolved) b.b++; } });
+    const lab = (b) => new Date(b.y, b.m, 1).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '') + '/' + String(b.y).slice(2);
+    columns('c-mes', months.map((b, i) => ({ a: b.a, b: b.b, lab: lab(b),
+      tip: `<b>${lab(b)}</b><br>Relatos: ${nf.format(b.a)}<br>Já resolvidos: ${nf.format(b.b)}` + (i ? `<br>Vs. mês anterior: ${b.a - months[i - 1].a > 0 ? '+' : ''}${nf.format(b.a - months[i - 1].a)}` : '') })));
+    const cur = months[11], prev = months[10];
+    $('mes-l').innerHTML = `Neste mês (${lab(cur)}): <b>${nf.format(cur.a)}</b> relato(s), ${nf.format(cur.b)} já resolvido(s) · ${cur.a - prev.a >= 0 ? '+' : ''}${nf.format(cur.a - prev.a)} em relação a ${lab(prev)}.`;
+    const mon = new Date(t); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+    const weeks = []; for (let i = 11; i >= 0; i--) { const s = new Date(mon); s.setDate(s.getDate() - 7 * i); weeks.push({ s, a: 0 }); }
+    base.forEach(o => { if (!o._oc) return; for (let i = weeks.length - 1; i >= 0; i--) { if (o._oc >= weeks[i].s) { const e = new Date(weeks[i].s); e.setDate(e.getDate() + 7); if (o._oc < e) weeks[i].a++; break; } } });
+    columns('c-sem', weeks.map(w => ({ a: w.a, b: 0, lab: w.s.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }), tip: `<b>Semana de ${w.s.toLocaleDateString('pt-BR')}</b><br>Relatos: ${nf.format(w.a)}` })), true);
   }
 
-  function hbars(items, el, total) {
-    const max = Math.max(1, ...items.map(i => i.n));
-    if (!items.length || !items.some(i => i.n)) { $(el).innerHTML = '<div class="empty">Nenhum registro no período selecionado.</div>'; return; }
-    $(el).innerHTML = '<div class="hbars">' + items.map(i =>
-      `<div class="hrow" data-tip="<b>${esc(i.label)}</b><br>${nf.format(i.n)} relato(s)${total ? ' · ' + pf.format(i.n * 100 / total) + '%' : ''}">
-        <div class="lab">${i.icon ? `<span class="badge"><span style="color:${i.color}">${i.icon}</span>${esc(i.label)}</span>` : esc(i.label)}</div>
-        <div class="track"><div class="fill" style="width:${i.n * 100 / max}%;background:${i.color || 'var(--bar)'}"></div></div>
-        <div class="num">${nf.format(i.n)}</div></div>`).join('') + '</div>';
-  }
-  function renderRisk(rows) {
-    hbars(RISKS.map(r => ({ label: r.id, color: r.color, icon: r.icon, n: rows.filter(o => o.risk === r.id).length })), 'by-risk', rows.length);
-  }
-  function renderStatus(rows) {
-    const st = $('f-status').value;
-    const list = STATUSES.filter(s => s !== 'Cancelado' || st === 'Cancelado');
-    const items = list.map(s => ({ label: s, n: rows.filter(o => o.status === s).length }));
-    const late = rows.filter(isLate).length;
-    items.push({ label: 'Atrasados', n: late, color: 'var(--critical)', icon: '▲' });
-    hbars(items, 'by-status', rows.length);
-  }
-  function renderTop(rows, field, el) {
-    const map = new Map();
-    rows.forEach(o => { const k = (o[field] || '').trim() || 'Não informado'; map.set(k, (map.get(k) || 0) + 1); });
-    const items = [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([label, n]) => ({ label, n }));
-    hbars(items, el, rows.length);
+  function renderBird(f) {
+    const groups = LEVELS.map(l => ({ l, list: f.filter(o => l.ids.includes(o.level)) }));
+    const total = groups.reduce((a, g) => a + g.list.length, 0);
+    if (!total) { $('pyramid').innerHTML = $('bird-txt').innerHTML = '<div class="empty">Nenhum registro no período selecionado.</div>'; $('b-niv').innerHTML = ''; return; }
+    const widths = [42, 56, 70, 85, 100];
+    $('pyramid').innerHTML = '<div class="pyr">' + groups.map((g, i) => {
+      const c = g.list.length, p = c * 100 / total;
+      return `<div class="prow" data-tip="<b>${esc(g.l.code + ' · ' + g.l.label)}</b><br>${nf.format(c)} relato(s) · ${pf.format(p)}%<br>Em aberto: ${nf.format(g.list.filter(o => o._open).length)}">
+        <div class="ptrack"><div class="pfill" style="width:${widths[i]}%;background:${g.l.color};opacity:${c ? 1 : .35}">${esc(g.l.code + ' · ' + g.l.label)}</div></div>
+        <div class="pnum"><b>${nf.format(c)}</b> <span class="muted">${pf.format(p)}%</span></div></div>`;
+    }).join('') + '</div>';
+    const acid = groups[0].list.length + groups[1].list.length + groups[2].list.length;
+    const prev = groups[3].list.length + groups[4].list.length;
+    const openTop = groups.slice(0, 3).reduce((a, g) => a + g.list.filter(o => o._open).length, 0);
+    $('bird-txt').innerHTML = `<p style="margin:0 0 8px"><b>${nf.format(prev)}</b> relato(s) preventivos (quase acidentes, atos e condições inseguras) e <b>${nf.format(acid)}</b> acidente(s) ou dano(s) no período.</p>
+      <p style="margin:0 0 8px">${acid ? `Proporção: <b>${pf.format(prev / acid)}</b> relato(s) preventivo(s) para cada acidente/dano.` : 'Nenhum acidente ou dano material no período. ✓'}</p>
+      <p style="margin:0" class="${openTop ? 'bad' : 'muted'}">${openTop ? `${nf.format(openTop)} relato(s) dos níveis N1 a N3 ainda em aberto.` : 'Nenhum relato dos níveis N1 a N3 em aberto.'}</p>`;
+    hbars('b-niv', groups.map(g => ({ label: g.l.code + ' · ' + g.l.label, n: g.list.length, segs: sitSegs(g.list) })), { total });
   }
 
-  function renderMatrix(rows) {
-    const grid = Array.from({ length: 4 }, () => [0, 0, 0, 0]);
-    let n = 0;
-    rows.forEach(o => { const p = o.probability, s = o.severity; if (p >= 1 && p <= 4 && s >= 1 && s <= 4) { grid[p - 1][s - 1]++; n++; } });
-    if (!n) { $('matrix').innerHTML = '<div class="empty">Nenhum relato com probabilidade e severidade no período.</div>'; return; }
-    const max = Math.max(1, ...grid.flat());
-    const shade = (v) => { if (!v) return ['var(--plane)', 'var(--ink2)']; const r = v / max; return r > .75 ? ['var(--seq5)', '#fff'] : r > .5 ? ['var(--seq4)', '#fff'] : r > .25 ? ['var(--seq3)', '#fff'] : ['var(--seq2)', 'var(--ink)']; };
-    const band = (sc) => sc >= 12 ? 'Crítico' : sc >= 9 ? 'Alto' : sc >= 5 ? 'Médio' : 'Baixo';
-    const PL = ['1 Baixa', '2 Média', '3 Alta', '4 Muito alta'];
-    const SL = ['1 Leve', '2 Moderada', '3 Grave', '4 Crítica'];
+  const MXCOR = (s) => s >= 12 ? 'var(--critical)' : s >= 8 ? 'var(--serious)' : s >= 4 ? 'var(--warning)' : 'var(--good)';
+  const MXLAB = (s) => s >= 12 ? 'Crítico' : s >= 8 ? 'Alto' : s >= 4 ? 'Médio' : 'Baixo';
+  function renderRisco(f) {
+    $('risk-tiles').innerHTML = RISKS.map(r => {
+      const l = f.filter(o => o._risk === r.id); const s = sitSegs(l);
+      return tile(`<span style="color:${r.color}">${r.icon}</span> ${r.label}`, nf.format(l.length),
+        `Resolvidos ${nf.format(s[0].n)} · No prazo ${nf.format(s[1].n)} · <span class="${s[2].n ? 'bad' : ''}">Vencidos ${nf.format(s[2].n)}</span>`, r.color);
+    }).join('');
+    hbars('b-risco', RISKS.map(r => { const l = f.filter(o => o._risk === r.id); return { label: r.label, n: l.length, segs: sitSegs(l), icon: r.icon, color: r.color }; }), { total: f.length });
+    const grid = Array.from({ length: 4 }, () => Array.from({ length: 4 }, () => ({ n: 0, ab: 0 })));
+    let n = 0, soma = 0;
+    f.forEach(o => { const p = +o.probability, s = +o.severity; if (p >= 1 && p <= 4 && s >= 1 && s <= 4) { grid[p - 1][s - 1].n++; if (!o._resolved) grid[p - 1][s - 1].ab++; n++; soma += p * s; } });
+    const PL = ['1 Baixa', '2 Média', '3 Alta', '4 Muito alta'], SL = ['1 Leve', '2 Moderada', '3 Grave', '4 Crítica'];
     let h = '<div class="matrix"><div class="h" style="text-align:left">Prob. ↓ / Sev. →</div>' + SL.map(s => `<div class="h">${s}</div>`).join('');
     for (let p = 4; p >= 1; p--) {
       h += `<div class="rh">${PL[p - 1]}</div>`;
       for (let s = 1; s <= 4; s++) {
-        const v = grid[p - 1][s - 1]; const [bg, fg] = shade(v); const sc = p * s;
-        h += `<div class="cell" style="background:${bg};color:${fg}" data-tip="Probabilidade ${p} × Severidade ${s} = score ${sc}<br><b>${nf.format(v)}</b> relato(s)">${nf.format(v)}<small>score ${sc}</small></div>`;
+        const c = grid[p - 1][s - 1], sc = p * s;
+        h += `<div class="cell ${c.n ? '' : 'zero'}" style="background:${MXCOR(sc)};color:${sc >= 4 && sc <= 6 ? '#1a1a1a' : '#fff'}" data-tip="Probabilidade ${p} × Severidade ${s} = score ${sc} (${MXLAB(sc)})<br><b>${nf.format(c.n)}</b> relato(s) · ${nf.format(c.ab)} em aberto">${nf.format(c.n)}<small>score ${sc}</small></div>`;
       }
     }
     $('matrix').innerHTML = h + '</div>';
+    $('mx-res').innerHTML = `<b>${nf.format(n)}</b> relato(s) avaliado(s) na matriz · <span class="${f.length - n ? 'bad' : ''}">${nf.format(f.length - n)} sem score</span> · score médio <b>${n ? pf.format(soma / n) : '—'}</b>`;
   }
 
-  function renderLate(rows) {
-    const late = rows.filter(isLate).sort((a, b) => (a.deadline || '').localeCompare(b.deadline || ''));
-    if (!late.length) { $('late').innerHTML = '<div class="empty"><span style="color:var(--good)">✓</span> Nenhuma ação atrasada.</div>'; return; }
-    const days = (o) => Math.round((today0() - parseISO(o.deadline)) / 86400000);
-    $('late').innerHTML = `<div class="tablewrap"><table><thead><tr><th>Prazo</th><th>Relato</th><th>Responsável</th><th>Risco</th></tr></thead><tbody>${
-      late.slice(0, 8).map(o => `<tr class="click" data-id="${esc(o.id)}"><td class="late">${br(o.deadline)}<br><small>${days(o)} dia(s)</small></td><td>${esc(o.title || o.description || '—')}<br><small style="color:var(--ink2)">${esc(o.location || '')}</small></td><td>${esc(o.responsible || '—')}</td><td>${riskTag(o.risk)}</td></tr>`).join('')
-    }</tbody></table></div>${late.length > 8 ? `<div class="sub" style="margin-top:8px">+ ${late.length - 8} outra(s) na lista de relatos abaixo.</div>` : ''}`;
+  function renderCausas(f) {
+    hbars('b-tipo', groupBy(f, o => o.type, 'Não informado'), { total: f.length });
+    hbars('b-6m', groupBy(f, o => o.cause_category, 'Não informada'), { total: f.length });
+    hbars('b-causa', groupBy(f, o => o.cause, 'Não informada', 8), { total: f.length });
+    hbars('b-causa2', groupBy(f, o => o.secondary_cause, '', 8), { total: f.length });
+    hbars('b-sitcat', groupBy(f, o => o._sitCat, 'Não informada'), { total: f.length });
+    hbars('b-sit', groupBy(f, o => o._sitItem, '', 8), { total: f.length });
+  }
+  function renderLocais(f) {
+    hbars('b-local', groupBy(f, o => o.location, 'Não informado', 10, true), { total: f.length });
+    hbars('b-setor', groupBy(f, o => o.sector, 'Não informado', 10, true), { total: f.length });
+    hbars('b-setresp', groupBy(f, o => o.responsible_sector, 'Não informado', 10, true), { total: f.length });
+    hbars('b-clima', groupBy(f, o => o.climate, 'Não informado'), { total: f.length });
+  }
+  function renderResp(f) {
+    const items = groupBy(f, o => o.responsible, 'Sem responsável', 15, true);
+    items.forEach(i => { const t = i.list.map(o => o._resDias).filter(v => v != null); if (t.length) i.extra = `Tempo médio de resolução: ${pf.format(t.reduce((a, b) => a + b, 0) / t.length)} dia(s)`; });
+    hbars('b-resp', items, { total: f.length });
+    hbars('b-rel', groupBy(f, o => o.collaborator, 'Não informado', 10), { total: f.length });
+    hbars('b-dev', groupBy(f, o => o.device_name, 'Não informado', 10), { total: f.length });
+  }
+  function renderValid(f) {
+    const n = f.length, sup = f.filter(o => o.supervisor_validation).length, ehs = f.filter(o => o.ehs_validation).length, evi = f.filter(o => o.evidence).length;
+    const res = f.filter(o => o._resolved); const semEhs = res.filter(o => !o.ehs_validation);
+    const efic = f.filter(o => norm(o.effectiveness) === 'eficaz').length;
+    $('val-tiles').innerHTML =
+      tile('Relatos no período', nf.format(n), '', 'var(--accent)') +
+      tile('Avaliados como eficazes', nf.format(efic), `${pct(efic, n)}% do total`, 'var(--good)') +
+      tile('Resolvidos sem validação EHS', `<span class="${semEhs.length ? 'bad' : ''}">${nf.format(semEhs.length)}</span>`, `de ${nf.format(res.length)} resolvido(s)`, 'var(--critical)') +
+      tile('Sem evidência (foto)', `<span class="${n - evi ? 'bad' : ''}">${nf.format(n - evi)}</span>`, 'relatos sem foto anexada', 'var(--serious)');
+    gauge('g-sup', pct(sup, n), `${nf.format(sup)} de ${nf.format(n)}`);
+    gauge('g-ehs', pct(ehs, n), `${nf.format(ehs)} de ${nf.format(n)}`);
+    gauge('g-evi', pct(evi, n), `${nf.format(evi)} de ${nf.format(n)}`);
+    hbars('b-efic', groupBy(f, o => o.effectiveness, 'Não avaliada').map(i => {
+      const k = norm(i.label); return { ...i, color: k === 'eficaz' ? 'var(--good)' : (k.includes('ineficaz') || k.includes('nao eficaz')) ? 'var(--critical)' : 'var(--bar)' };
+    }), { total: n });
+    alist('l-semehs', semEhs.sort((a, b) => (b._oc || 0) - (a._oc || 0)), 8, 'Todos os resolvidos já têm validação do EHS');
   }
 
-  function riskTag(r) { const x = RISKS.find(k => k.id === r); return x ? `<span class="tag"><span style="color:${x.color}">${x.icon}</span>${esc(r)}</span>` : esc(r || '—'); }
+  let pendSort = { k: '_atraso', dir: -1 };
+  function renderPend(f) {
+    const list = f.filter(o => o._open);
+    $('pend-sub').textContent = `${nf.format(list.length)} relato(s) em aberto · ${nf.format(list.filter(o => o._late).length)} vencido(s) — clique em um relato para ver os detalhes`;
+    const C = [['_atraso', 'Dias atraso'], ['deadline', 'Prazo'], ['_risk', 'Risco'], ['title', 'Relato'], ['location', 'Local'], ['collaborator', 'Relatado por'], ['responsible', 'Responsável'], ['_st', 'Status'], ['_sit', 'Situação']];
+    const sorted = sortList(list, pendSort);
+    $('t-pend').innerHTML = `<thead><tr>${C.map(([k, l]) => `<th data-k="${k}">${l}${pendSort.k === k ? (pendSort.dir > 0 ? ' ↑' : ' ↓') : ''}</th>`).join('')}</tr></thead><tbody>${
+      sorted.length ? sorted.map(o => `<tr class="click" data-id="${esc(o.id)}"><td class="${o._atraso ? 'late' : ''}">${o._atraso ? nf.format(o._atraso) : '—'}</td><td class="${o._late ? 'late' : ''}">${br(o.deadline)}</td>
+        <td>${riskTag(o.risk)}</td><td>${esc(o.title || '—')}</td><td>${esc(o.location || '—')}</td><td>${esc(o.collaborator || '—')}</td><td>${esc(o.responsible || '—')}</td><td>${esc(o._st)}</td><td>${sitPill(o)}</td></tr>`).join('')
+      : `<tr><td colspan="${C.length}" class="empty">Nenhuma pendência com os filtros atuais. ✓</td></tr>`}</tbody>`;
+    $('t-pend').querySelectorAll('th').forEach(th => th.onclick = () => { const k = th.dataset.k; pendSort = { k, dir: pendSort.k === k ? -pendSort.dir : (k === '_atraso' ? -1 : 1) }; renderPend(f); });
+  }
 
-  const COLS = [
-    ['occurred_at', 'Data'], ['title', 'Relato'], ['location', 'Local'], ['sector', 'Setor'],
-    ['level', 'Nível'], ['risk', 'Risco'], ['status', 'Status'], ['responsible', 'Responsável'], ['deadline', 'Prazo'], ['_fotos', 'Fotos']
-  ];
   // Fotos: o app grava em photos_paths / after_photo_path no bucket "occurrence-photos".
-  // (fotos_antes / foto_depois no bucket "fotos" ficam como alternativa.)
   function photoInfo(o) {
     const arr = (v) => Array.isArray(v) ? v.filter(Boolean) : (typeof v === 'string' && v ? v.split('|||').map(x => x.trim()).filter(Boolean) : []);
     const a1 = arr(o.photos_paths), d1 = o.after_photo_path || '';
@@ -612,121 +922,127 @@
     const a2 = arr(o.fotos_antes), d2 = o.foto_depois || '';
     return { bucket: 'fotos', antes: a2, depois: d2 ? [d2] : [] };
   }
-  let galleryToken = 0;
-  async function renderGallery(rows) {
-    const el = $('gallery'); const my = ++galleryToken;
-    const withPhotos = rows.filter(o => { const pi = photoInfo(o); return pi.antes.length || pi.depois.length; })
-      .sort((a, b) => { const pa = photoInfo(a).depois.length, pb = photoInfo(b).depois.length; if (pa !== pb) return pb - pa;
-        return String(b.occurred_at || '').localeCompare(String(a.occurred_at || '')); })
-      .slice(0, 6);
-    if (!withPhotos.length) { el.innerHTML = '<div class="empty">Nenhum relato com foto no período selecionado.</div>'; return; }
-    const card = (o, urls) => { const pi = photoInfo(o); const a = pi.antes[0], d = pi.depois[0];
-      const fig = (lab, pth) => `<figure>${pth && urls[pi.bucket + '|' + pth] ? `<img src="${esc(urls[pi.bucket + '|' + pth])}" alt="${lab}" loading="lazy">` : `<div class="noimg">${pth ? 'Carregando…' : (lab === 'Antes' ? 'Sem foto' : 'Ainda não resolvido')}</div>`}<figcaption>${lab}</figcaption></figure>`;
-      return `<div class="gcard" data-id="${esc(o.id)}"><div class="gpair">${fig('Antes', a)}${fig('Depois', d)}</div>
-        <div class="gmeta"><b>${esc(o.title || o.description || 'Relato')}</b><span>${br(o.occurred_at)} · ${esc(o.location || o.sector || '—')} · ${esc(o.status || '—')}</span></div></div>`; };
-    el.innerHTML = '<div class="gal">' + withPhotos.map(o => card(o, {})).join('') + '</div>';
-    const byBucket = {};
-    withPhotos.forEach(o => { const pi = photoInfo(o); [pi.antes[0], pi.depois[0]].filter(Boolean).forEach(pth => (byBucket[pi.bucket] = byBucket[pi.bucket] || []).push(pth)); });
-    const urls = {};
-    for (const [bucket, paths] of Object.entries(byBucket)) {
-      try { const { data } = await sb.storage.from(bucket).createSignedUrls(paths, 3600);
-        (data || []).forEach(d => { if (d && d.signedUrl && !d.error) urls[bucket + '|' + d.path] = d.signedUrl; }); } catch (_) {}
+  function photoCount(o) { const pi = photoInfo(o); const a = pi.antes.length, d = pi.depois.length; if (!a && !d) return '—'; return [a ? `${a} antes` : '', d ? 'depois' : ''].filter(Boolean).join(' · '); }
+  const urlCache = new Map();
+  async function signed(bucket, paths) {
+    const need = paths.filter(p => !urlCache.has(bucket + '|' + p));
+    if (need.length) {
+      try { const { data } = await sb.storage.from(bucket).createSignedUrls(need, 3600);
+        (data || []).forEach(d => { if (d && d.signedUrl && !d.error) urlCache.set(bucket + '|' + d.path, d.signedUrl); }); } catch (_) {}
+      setTimeout(() => need.forEach(p => urlCache.delete(bucket + '|' + p)), 50 * 60 * 1000);
     }
-    if (my !== galleryToken) return;
-    el.innerHTML = '<div class="gal">' + withPhotos.map(o => card(o, urls)).join('') + '</div>';
+    const out = {}; paths.forEach(p => { const u = urlCache.get(bucket + '|' + p); if (u) out[p] = u; }); return out;
   }
-  document.addEventListener('click', (e) => {
-    const g = e.target.closest('.gcard'); if (!g) return;
-    const tr = document.querySelector(`#table tr.click[data-id="${CSS.escape(g.dataset.id)}"]`);
-    if (tr) { tr.click(); return; }
-    openDetail(g.dataset.id);
-  });
+  let galPage = 0, galToken = 0; const GAL = 12;
+  async function renderGallery(f) {
+    const el = $('gallery'); const my = ++galToken;
+    const withPhotos = f.filter(o => { const pi = photoInfo(o); return pi.antes.length || pi.depois.length; })
+      .sort((a, b) => { const pa = photoInfo(a).depois.length, pb = photoInfo(b).depois.length; if (pa !== pb) return pb - pa; return (b._oc || 0) - (a._oc || 0); });
+    if (!withPhotos.length) { el.innerHTML = '<div class="empty">Nenhum relato com foto no período selecionado.</div>'; $('gal-pager').innerHTML = ''; return; }
+    const pages = Math.ceil(withPhotos.length / GAL); galPage = Math.min(galPage, pages - 1);
+    const slice = withPhotos.slice(galPage * GAL, galPage * GAL + GAL);
+    const card = (o, urls) => { const pi = photoInfo(o); const a = pi.antes[0], d = pi.depois[0];
+      const fig = (lab, pth) => `<figure>${pth && urls[pth] ? `<img src="${esc(urls[pth])}" alt="${lab}" loading="lazy">` : `<div class="noimg">${pth ? 'Carregando…' : (lab === 'Antes' ? 'Sem foto' : 'Ainda não resolvido')}</div>`}<figcaption>${lab}${lab === 'Antes' && pi.antes.length > 1 ? ' · ' + pi.antes.length + ' fotos' : ''}</figcaption></figure>`;
+      return `<div class="gcard" data-id="${esc(o.id)}"><div class="gpair">${fig('Antes', a)}${fig('Depois', d)}</div>
+        <div class="gmeta"><b>${esc(o.title || o.description || 'Relato')}</b><span>${br(o.occurred_at)} · ${esc(o.location || o.sector || '—')} · ${esc(o._st)}</span></div></div>`; };
+    const draw = (u) => { el.innerHTML = '<div class="gal">' + slice.map(o => card(o, u[photoInfo(o).bucket] || {})).join('') + '</div>'; };
+    draw({});
+    $('gal-pager').innerHTML = pages > 1 ? `<button class="btn" id="gp-prev" ${galPage ? '' : 'disabled'}>Anterior</button><span>Página ${galPage + 1} de ${pages} · ${nf.format(withPhotos.length)} relato(s) com foto</span><button class="btn" id="gp-next" ${galPage < pages - 1 ? '' : 'disabled'}>Próxima</button>` : `<span>${nf.format(withPhotos.length)} relato(s) com foto</span>`;
+    if ($('gp-prev')) $('gp-prev').onclick = () => { galPage--; renderGallery(f); };
+    if ($('gp-next')) $('gp-next').onclick = () => { galPage++; renderGallery(f); };
+    const byB = {}; slice.forEach(o => { const pi = photoInfo(o); [pi.antes[0], pi.depois[0]].filter(Boolean).forEach(p => (byB[pi.bucket] = byB[pi.bucket] || []).push(p)); });
+    const res = {}; for (const [b, ps] of Object.entries(byB)) res[b] = await signed(b, ps);
+    if (my === galToken) draw(res);
+  }
 
-  function photoCount(o) {
-    const pi = photoInfo(o); const a = pi.antes.length; const d = pi.depois.length;
-    if (!a && !d) return '—';
-    return [a ? `${a} antes` : '', d ? 'depois' : ''].filter(Boolean).join(' · ');
-  }
-  function renderTable(rows) {
-    const sorted = [...rows].sort((a, b) => {
-      const val = (o) => { if (sortKey !== '_fotos') return o[sortKey]; const pi = photoInfo(o); return pi.antes.length + pi.depois.length; };
-      const x = val(a) ?? '', y = val(b) ?? '';
-      return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'pt-BR')) * sortDir;
-    });
-    const pages = Math.max(1, Math.ceil(sorted.length / PAGE));
-    page = Math.min(page, pages - 1);
+  let sortT = { k: 'occurred_at', dir: -1 }, page = 0; const PAGE = 25;
+  const COLS = [['occurred_at', 'Data'], ['local_id', 'Nº'], ['title', 'Relato'], ['location', 'Local'], ['sector', 'Setor'], ['level', 'Nível'], ['_risk', 'Risco'],
+    ['_st', 'Status'], ['responsible', 'Responsável'], ['deadline', 'Prazo'], ['_fotos', 'Fotos']];
+  function renderTable(f) {
+    const sorted = sortList(f, sortT);
+    const pages = Math.max(1, Math.ceil(sorted.length / PAGE)); page = Math.min(page, pages - 1);
     const slice = sorted.slice(page * PAGE, page * PAGE + PAGE);
-    $('table-sub').textContent = `${nf.format(rows.length)} relato(s) com os filtros atuais — clique em um relato para ver os detalhes`;
-    $('table').innerHTML = `<thead><tr>${COLS.map(([k, l]) => `<th data-k="${k}">${l}${sortKey === k ? (sortDir > 0 ? ' ↑' : ' ↓') : ''}</th>`).join('')}</tr></thead><tbody>${
-      slice.length ? slice.map(o => `<tr class="click" data-id="${esc(o.id)}">
-        <td>${br(o.occurred_at)}</td><td>${esc(o.title || '—')}</td><td>${esc(o.location || '—')}</td><td>${esc(o.sector || '—')}</td>
-        <td>${esc(levelName(o.level))}</td><td>${riskTag(o.risk)}</td><td>${esc(o.status || '—')}</td><td>${esc(o.responsible || '—')}</td>
-        <td class="${isLate(o) ? 'late' : ''}">${br(o.deadline)}</td><td class="cam">${photoCount(o)}</td></tr>`).join('')
+    $('table-sub').textContent = `${nf.format(f.length)} relato(s) com os filtros atuais — clique em um relato para ver os detalhes`;
+    $('table').innerHTML = `<thead><tr>${COLS.map(([k, l]) => `<th data-k="${k}">${l}${sortT.k === k ? (sortT.dir > 0 ? ' ↑' : ' ↓') : ''}</th>`).join('')}</tr></thead><tbody>${
+      slice.length ? slice.map(o => `<tr class="click" data-id="${esc(o.id)}"><td>${br(o.occurred_at)}</td><td>${esc(o.local_id ?? '—')}</td><td>${esc(o.title || '—')}</td><td>${esc(o.location || '—')}</td><td>${esc(o.sector || '—')}</td>
+        <td>${esc(levelName(o.level))}</td><td>${riskTag(o.risk)}</td><td>${esc(o._st)}${o._late ? ' <span class="pill" style="color:var(--critical)">Vencido</span>' : ''}</td><td>${esc(o.responsible || '—')}</td>
+        <td class="${o._late ? 'late' : ''}">${br(o.deadline)}</td><td class="cam">${photoCount(o)}</td></tr>`).join('')
       : `<tr><td colspan="${COLS.length}" class="empty">Nenhum relato com os filtros atuais.</td></tr>`}</tbody>`;
     $('pager').innerHTML = pages > 1 ? `<button class="btn" id="pg-prev" ${page ? '' : 'disabled'}>Anterior</button><span>Página ${page + 1} de ${pages}</span><button class="btn" id="pg-next" ${page < pages - 1 ? '' : 'disabled'}>Próxima</button>` : '';
-    if ($('pg-prev')) $('pg-prev').onclick = () => { page--; renderTable(rows); };
-    if ($('pg-next')) $('pg-next').onclick = () => { page++; renderTable(rows); };
-    $('table').querySelectorAll('th').forEach(th => th.onclick = () => {
-      const k = th.dataset.k; if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = k === 'occurred_at' || k === 'deadline' ? -1 : 1; }
-      renderTable(rows);
-    });
+    if ($('pg-prev')) $('pg-prev').onclick = () => { page--; renderTable(f); };
+    if ($('pg-next')) $('pg-next').onclick = () => { page++; renderTable(f); };
+    $('table').querySelectorAll('th').forEach(th => th.onclick = () => { const k = th.dataset.k; sortT = { k, dir: sortT.k === k ? -sortT.dir : ((k === 'occurred_at' || k === 'deadline') ? -1 : 1) }; renderTable(f); });
   }
 
-  // Detalhe
-  document.addEventListener('click', (e) => {
-    const tr = e.target.closest('tr.click'); if (!tr) return;
-    openDetail(tr.dataset.id);
-  });
+  function renderResumo(f, base) {
+    $('res-sub').textContent = `${$('company-name').textContent} · ${perText()} · gerado em ${new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}`;
+    const total = f.length, res = f.filter(o => o._resolved).length, ab = f.filter(o => o._open).length, late = f.filter(o => o._late);
+    const v3 = f.filter(o => o._paraVencer != null && o._paraVencer <= 3);
+    const ca = f.filter(o => (o._risk === 'CRÍTICO' || o._risk === 'ALTO') && o._open);
+    const n13 = f.filter(o => { const i = levelIdx(o.level); return i >= 0 && i <= 2; }).length;
+    $('res-lead').innerHTML = `No período, foram <b>${nf.format(total)}</b> relatos: <b>${nf.format(res)}</b> resolvidos (<b>${pct(res, total)}%</b> de resolução) e <b>${nf.format(ab)}</b> em aberto. Desses, <b>${nf.format(late.length)}</b> estão com prazo vencido e <b>${nf.format(v3.length)}</b> vencem nos próximos 3 dias. <b>${nf.format(ca.length)}</b> relato(s) de risco crítico ou alto seguem sem solução. Na Pirâmide de Bird, <b>${nf.format(n13)}</b> relato(s) são acidentes ou danos (N1 a N3).`;
+    const t = today0(); const same = (o, d) => o._oc && o._oc.getMonth() === d.getMonth() && o._oc.getFullYear() === d.getFullYear();
+    const pd = new Date(t.getFullYear(), t.getMonth() - 1, 1);
+    const cm = base.filter(o => same(o, t)).length, pm = base.filter(o => same(o, pd)).length;
+    $('res-mes').innerHTML = `Neste mês: <b>${nf.format(cm)}</b> relato(s) · mês anterior: <b>${nf.format(pm)}</b> (${cm - pm >= 0 ? '+' : ''}${nf.format(cm - pm)}).`;
+    alist('r-ca', ca.sort((a, b) => RORD[a._risk] - RORD[b._risk] || (a._dl || 0) - (b._dl || 0)), 15, 'Nenhum crítico ou alto em aberto');
+    alist('r-venc', late.sort((a, b) => b._atraso - a._atraso), 15, 'Nenhum relato vencido');
+    alist('r-3d', v3.sort((a, b) => a._paraVencer - b._paraVencer), 15, 'Nenhum relato vence nos próximos 3 dias');
+    const top = (list, fn, empty) => groupBy(list, fn, empty, 3).map(i => `${esc(i.label)} (${nf.format(i.n)})`).join(', ') || '—';
+    $('r-top').innerHTML = `<p style="margin:0 0 4px"><b>Locais:</b> ${top(f, o => o.location, 'Não informado')}</p><p style="margin:0 0 4px"><b>Causas:</b> ${top(f, o => o.cause, 'Não informada')}</p><p style="margin:0"><b>Responsáveis com mais pendências:</b> ${top(f.filter(o => o._open), o => o.responsible, 'Sem responsável')}</p>`;
+  }
+
+  // ---------- Detalhe ----------
+  document.addEventListener('click', (e) => { const t = e.target.closest('tr.click, .alist li[data-id], .gcard'); if (t) openDetail(t.dataset.id); });
   function openDetail(id) {
-    const o = all.find(x => String(x.id) === String(id)); if (!o) return;
+    const o = rows.find(x => String(x.id) === String(id)); if (!o) return;
     const yes = (b) => b ? 'Sim' : 'Não';
     const valid = (ok, name) => ok ? ('Validado' + (name ? ' — ' + name : '')) : 'Pendente';
+    const sec = (t) => ['__sec', t];
     const f = [
+      sec('Ocorrência'),
       ['Data', br(o.occurred_at) + (o.occurred_time ? ' às ' + o.occurred_time : '')], ['Relato / perigo', o.title], ['Descrição', o.description],
-      ['Tipo', o.type], ['Nível (Bird)', levelName(o.level)], ['Grau de risco', o.risk],
+      ['Tipo', o.type], ['Nível (Bird)', levelName(o.level)], ['Grau de risco', riskLabel(o._risk) || o.risk],
       ['Probabilidade × Severidade', o.probability && o.severity ? `${o.probability} × ${o.severity} = ${o.score ?? o.probability * o.severity}` : '—'],
-      ['Causa', o.cause], ['Categoria da causa (6M)', o.cause_category], ['Causa secundária', o.secondary_cause],
-      ['Situação encontrada', o.situation], ['Condição climática', o.climate], ['Setor', o.sector], ['Local', o.location],
-      ['Colaborador', o.collaborator], ['Responsável', o.responsible], ['Setor responsável', o.responsible_sector],
-      ['Status', o.status], ['Prazo', br(o.deadline) + (isLate(o) ? ' (atrasado)' : '')], ['Data de conclusão', o.completed_at ? br(o.completed_at) : ''],
-      ['Ação imediata', o.immediate_action], ['Ação preventiva', o.preventive_action], ['Descrição da solução', o.solution_description],
-      ['Observações', o.action_notes], ['Avaliação de eficácia', o.effectiveness],
-      ['Validação do supervisor', valid(o.supervisor_validation, o.supervisor_validator_name)],
+      ['Situação encontrada', o.situation], ['Condição climática', o.climate], ['Setor', o.sector], ['Local', o.location], ['Relatado por', o.collaborator],
+      sec('Causa'),
+      ['Causa principal', o.cause], ['Categoria da causa (6M)', o.cause_category], ['Causa secundária', o.secondary_cause],
+      sec('Plano de ação (CAPA)'),
+      ['Ação imediata', o.immediate_action], ['Ação preventiva', o.preventive_action], ['Responsável', o.responsible], ['Setor responsável', o.responsible_sector],
+      ['Prazo', br(o.deadline) + (o._late ? ` (vencido há ${o._atraso} dia(s))` : '')], ['Status', o._st], ['Data de conclusão', o.completed_at ? br(o.completed_at) : ''],
+      ['Descrição da solução', o.solution_description], ['Observações', o.action_notes],
+      sec('Validação'),
+      ['Avaliação de eficácia', o.effectiveness], ['Validação do supervisor', valid(o.supervisor_validation, o.supervisor_validator_name)],
       ['Validação do EHS', valid(o.ehs_validation, o.ehs_validator_name)], ['Evidência (foto)', yes(o.evidence)],
-      ['Aparelho', o.device_name], ['Nº no aparelho', o.local_id ?? '—']
-    ].filter(([k, v]) => !(['Categoria da causa (6M)','Causa secundária','Condição climática','Data de conclusão','Observações','Aparelho'].includes(k) && !v));
+      sec('Registro'),
+      ['Aparelho', o.device_name], ['Nº no aparelho', o.local_id ?? '—'], ['Enviado à nuvem em', o.created_at ? new Date(o.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '']
+    ];
+    const opt = ['Condição climática', 'Categoria da causa (6M)', 'Causa secundária', 'Data de conclusão', 'Observações', 'Aparelho', 'Situação encontrada', 'Enviado à nuvem em'];
     $('detail-title').textContent = o.title || 'Relato';
-    $('detail-body').innerHTML = f.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v || '—')}</dd>`).join('');
+    $('detail-body').innerHTML = f.filter(([k, v]) => k === '__sec' || !(opt.includes(k) && !v))
+      .map(([k, v]) => k === '__sec' ? `<div class="sec">${esc(v)}</div>` : `<dt>${esc(k)}</dt><dd>${esc(v || '—')}</dd>`).join('');
     $('detail').showModal();
     loadPhotos(o);
   }
-
+  $('detail-close').addEventListener('click', () => $('detail').close());
   async function loadPhotos(o) {
-    const box = $('detail-photos');
-    const pi = photoInfo(o); const antes = pi.antes, depois = pi.depois;
-    const col = (title, list, urls) => `<div><h3>${title}</h3>${list.length
-      ? '<div class="ph-list">' + list.map(pth => urls[pth]
-          ? `<a href="${esc(urls[pth])}" target="_blank" rel="noopener" title="Abrir foto em tamanho real"><img src="${esc(urls[pth])}" alt="${esc(title)}" loading="lazy"></a>`
-          : '<div class="ph-empty">Foto indisponível</div>').join('') + '</div>'
+    const box = $('detail-photos'); const pi = photoInfo(o); const antes = pi.antes, depois = pi.depois;
+    const col = (title, list, urls) => `<div><h3>${title}${list.length > 1 ? ' · ' + list.length + ' fotos' : ''}</h3>${list.length
+      ? '<div class="ph-list">' + list.map(p => urls[p] ? `<a href="${esc(urls[p])}" target="_blank" rel="noopener" title="Abrir foto em tamanho real"><img src="${esc(urls[p])}" alt="${esc(title)}" loading="lazy"></a>` : '<div class="ph-empty">Foto indisponível</div>').join('') + '</div>'
       : `<div class="ph-empty">${title === 'Antes' ? 'Sem foto do problema' : 'Sem foto depois de resolvido'}</div>`}</div>`;
     if (!antes.length && !depois.length) { box.innerHTML = col('Antes', [], {}) + col('Depois', [], {}); return; }
     box.innerHTML = '<div class="ph-empty" style="grid-column:1/-1">Carregando fotos…</div>';
-    const urls = {};
-    try {
-      const { data } = await sb.storage.from(pi.bucket).createSignedUrls([...antes, ...depois], 3600);
-      (data || []).forEach(d => { if (d && d.signedUrl && !d.error) urls[d.path] = d.signedUrl; });
-    } catch (_) {}
+    const urls = await signed(pi.bucket, [...antes, ...depois]);
     if ($('detail').open) box.innerHTML = col('Antes', antes, urls) + col('Depois', depois, urls);
   }
-  $('detail-close').addEventListener('click', () => $('detail').close());
 
-  // CSV (filtros atuais) — abre no Excel
+  // ---------- CSV ----------
   $('btn-csv').addEventListener('click', () => {
-    const rows = all.filter(baseFilter).filter(inPeriod);
-    const head = ['Data','Hora','Relato','Descrição','Tipo','Nível','Risco','Probabilidade','Severidade','Score','Causa','Categoria 6M','Causa secundária','Situação','Clima','Setor','Local','Colaborador','Responsável','Setor responsável','Status','Prazo','Atrasado','Conclusão','Ação imediata','Ação preventiva','Solução','Observações','Eficácia','Validação supervisor','Validador supervisor','Validação EHS','Validador EHS','Evidência','Aparelho'];
+    const list = sortList(filtered(), sortT);
+    const head = ['Data','Hora','Nº no aparelho','Relato','Descrição','Tipo','Nível (Bird)','Risco','Probabilidade','Severidade','Score','Causa','Categoria 6M','Causa secundária','Situação','Clima','Setor','Local','Relatado por','Responsável','Setor responsável','Status','Situação do prazo','Prazo','Dias de atraso','Conclusão','Ação imediata','Ação preventiva','Solução','Observações','Eficácia','Validação supervisor','Validador supervisor','Validação EHS','Validador EHS','Evidência','Fotos antes','Foto depois','Aparelho'];
     const cell = (v) => { const s = String(v ?? '').replace(/\r?\n/g, ' '); return /[;"]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const yes = (b) => b ? 'Sim' : 'Não';
-    const lines = [head.join(';')].concat(rows.map(o => [br(o.occurred_at), o.occurred_time, o.title, o.description, o.type, levelName(o.level), o.risk, o.probability, o.severity, o.score, o.cause, o.cause_category, o.secondary_cause, o.situation, o.climate, o.sector, o.location, o.collaborator, o.responsible, o.responsible_sector, o.status, br(o.deadline), yes(isLate(o)), o.completed_at ? br(o.completed_at) : '', o.immediate_action, o.preventive_action, o.solution_description, o.action_notes, o.effectiveness, yes(o.supervisor_validation), o.supervisor_validator_name, yes(o.ehs_validation), o.ehs_validator_name, yes(o.evidence), o.device_name].map(cell).join(';')));
+    const lines = [head.join(';')].concat(list.map(o => { const pi = photoInfo(o); return [br(o.occurred_at), o.occurred_time, o.local_id, o.title, o.description, o.type, levelName(o.level), riskLabel(o._risk) || o.risk, o.probability, o.severity, o.score, o.cause, o.cause_category, o.secondary_cause, o.situation, o.climate, o.sector, o.location, o.collaborator, o.responsible, o.responsible_sector, o._st, o._sit, br(o.deadline), o._atraso || '', o.completed_at ? br(o.completed_at) : '', o.immediate_action, o.preventive_action, o.solution_description, o.action_notes, o.effectiveness, yes(o.supervisor_validation), o.supervisor_validator_name, yes(o.ehs_validation), o.ehs_validator_name, yes(o.evidence), pi.antes.length, pi.depois.length ? 'Sim' : 'Não', o.device_name].map(cell).join(';'); }));
     const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
     a.download = `painel-sst-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
