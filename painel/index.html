@@ -211,6 +211,19 @@
   body.tv .filters, body.tv .foot { display: none; }
   body.tv .tile .v { font-size: 38px; }
 
+  /* Tela cheia: ocupa a tela inteira mesmo onde o navegador não deixa (iPhone, app embutido) */
+  body.fs { overflow: hidden; }
+  body.fs #app { position: fixed; inset: 0; z-index: 100; background: var(--plane); overflow: hidden; display: flex; flex-direction: column; }
+  body.fs header { position: static; flex: none; }
+  body.fs .hbar { max-width: none; padding: 6px 14px; }
+  body.fs main { max-width: none; width: 100%; min-width: 0; flex: 1; min-height: 0; overflow: hidden; padding: 8px 12px 0; }
+  body.fs .tabs { max-width: 100%; }
+  body.fs .tiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  body.fs .filters, body.fs .foot, body.fs #btn-refresh, body.fs #btn-logout { display: none !important; }
+  body.fs .tabs { margin-bottom: 8px; }
+  body.fs .view.on { transform-origin: top left; }
+  #fs-hint { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 200; background: #0f172a; color: #fff; font-size: 13px; padding: 9px 14px; border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.3); max-width: 92vw; text-align: center; }
+
   @media (max-width: 640px) {
     .hrow { grid-template-columns: 100px 1fr 40px; }
     .kv { grid-template-columns: 1fr; }
@@ -679,6 +692,7 @@
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === id));
     document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.v === id));
     history.replaceState(null, '', '#' + id);
+    if (typeof fsOn !== 'undefined' && fsOn) refit();
     if (id === 'v-fotos' && rows.length) renderGallery(filtered());
   }
   $('tabs').addEventListener('click', (e) => { const t = e.target.closest('.tab'); if (t) showView(t.dataset.v); });
@@ -688,8 +702,60 @@
     tvTimer = setInterval(() => showView(ORDEM[(Math.max(0, ORDEM.indexOf(view)) + 1) % ORDEM.length]), 15000);
     $('btn-tv').classList.add('on'); $('btn-tv').textContent = '■ Parar Modo TV'; document.body.classList.add('tv');
   });
-  $('btn-fs').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else document.documentElement.requestFullscreen().catch(() => {}); });
-  document.addEventListener('fullscreenchange', () => { const on = !!document.fullscreenElement; $('btn-fs').classList.toggle('on', on); $('btn-fs').textContent = on ? '✕ Sair da tela cheia' : '⛶ Tela cheia'; });
+  // ---------- Tela cheia ----------
+  // 1) Pede a tela cheia do navegador (com os prefixos do Safari/Chrome antigos).
+  // 2) Sempre liga o "modo tela cheia" do painel: esconde filtros e rodapé, ocupa a janela toda
+  //    e ajusta o tamanho da análise para caber na tela sem rolar. Funciona mesmo onde o
+  //    navegador bloqueia a tela cheia (iPhone, painel aberto dentro de outro app).
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+  const fsReq = (el) => { const f = el.requestFullscreen || el.webkitRequestFullscreen || el.webkitRequestFullScreen; if (!f) return Promise.reject(new Error('sem suporte')); try { return Promise.resolve(f.call(el, { navigationUI: 'hide' })); } catch (e) { return Promise.reject(e); } };
+  const fsExit = () => { const f = document.exitFullscreen || document.webkitExitFullscreen || document.webkitCancelFullScreen; if (f && fsEl()) { try { return Promise.resolve(f.call(document)); } catch (_) {} } return Promise.resolve(); };
+  let fsOn = false, fsNative = false, hintT = null;
+  function fsHint(txt) {
+    let h = $('fs-hint'); if (!h) { h = document.createElement('div'); h.id = 'fs-hint'; document.body.appendChild(h); }
+    h.textContent = txt; h.hidden = false; clearTimeout(hintT); hintT = setTimeout(() => { h.hidden = true; }, 6000);
+  }
+  function fitView() {
+    document.querySelectorAll('.view').forEach(v => { v.style.transform = ''; v.style.width = ''; v.style.marginLeft = ''; });
+    if (!fsOn) return;
+    const v = document.querySelector('.view.on'); const main = document.querySelector('main'); if (!v || !main) return;
+    const W = document.documentElement.clientWidth - 24;
+    const H = main.getBoundingClientRect().bottom - v.getBoundingClientRect().top - 8;
+    if (W <= 0 || H <= 0) return;
+    // testa algumas larguras e fica com a que deixa a análise maior cabendo inteira na tela
+    let best = { k: 0, base: W };
+    for (const f of [0.7, 0.85, 1, 1.15, 1.3, 1.5, 1.75, 2, 2.4]) {
+      const base = Math.round(W * f);
+      v.style.width = base + 'px';
+      const k = Math.min(W / base, H / Math.max(1, v.scrollHeight));
+      if (k > best.k + 0.005) best = { k, base };
+    }
+    const k = Math.max(0.35, Math.min(best.k, 1.8));
+    v.style.width = best.base + 'px';
+    v.style.transform = `scale(${k})`;
+    v.style.marginLeft = Math.max(0, (W - best.base * k) / 2) + 'px';
+  }
+  const refit = () => { requestAnimationFrame(() => requestAnimationFrame(fitView)); setTimeout(fitView, 250); setTimeout(fitView, 700); };
+  function setFs(on) {
+    fsOn = on;
+    document.body.classList.toggle('fs', on);
+    $('btn-fs').classList.toggle('on', on);
+    $('btn-fs').textContent = on ? '✕ Sair da tela cheia' : '⛶ Tela cheia';
+    if (on) {
+      fsReq(document.documentElement).then(() => { fsNative = true; refit(); })
+        .catch(() => { fsNative = false; fsHint('Tela cheia do painel ligada. Para esconder também a barra do navegador: no computador aperte F11; no celular use "Adicionar à tela inicial".'); });
+    } else {
+      if (fsEl()) fsExit();
+      fsNative = false;
+    }
+    refit();
+  }
+  $('btn-fs').addEventListener('click', () => setFs(!fsOn));
+  const onFsChange = () => { if (!fsEl() && fsOn && fsNative) setFs(false); else refit(); };
+  document.addEventListener('fullscreenchange', onFsChange);
+  document.addEventListener('webkitfullscreenchange', onFsChange);
+  window.addEventListener('resize', () => { if (fsOn) refit(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && fsOn && !fsEl()) setFs(false); });
   $('btn-print').addEventListener('click', () => window.print());
 
   // ---------- Componentes ----------
@@ -777,6 +843,7 @@
     renderGeral(f, base); renderBird(f); renderRisco(f); renderCausas(f); renderLocais(f);
     renderResp(f); renderValid(f); renderPend(f); renderTable(f); renderResumo(f, base);
     if (view === 'v-fotos') renderGallery(f);
+    if (fsOn) refit();
   }
 
   function renderGeral(f, base) {
