@@ -201,7 +201,11 @@
   .kv { display: grid; grid-template-columns: 190px 1fr; gap: 6px 12px; font-size: 13px; }
   .kv dt { color: var(--ink2); }
   .kv dd { margin: 0; white-space: pre-wrap; }
-  .kv .sec { grid-column: 1 / -1; font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--accent); margin-top: 10px; border-bottom: 1px solid var(--grid); padding-bottom: 4px; }
+  .hist { list-style: none; margin: 6px 0 0; padding: 0; font-size: 13px; }
+  .hist li { padding: 6px 0 6px 14px; border-left: 2px solid var(--grid); position: relative; }
+  .hist li::before { content: ''; position: absolute; left: -5px; top: 11px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .hist .when { color: var(--ink2); font-size: 12px; }
+  .kv .sec, .hist-sec { grid-column: 1 / -1; font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--accent); margin-top: 10px; border-bottom: 1px solid var(--grid); padding-bottom: 4px; }
   .photos { margin: 0 0 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .photos h3 { font-size: 13px; margin: 0 0 6px; color: var(--ink2); font-weight: 600; }
   .ph-list { display: grid; gap: 6px; }
@@ -472,7 +476,7 @@
 
 <dialog id="detail">
   <div class="dlg-h"><strong id="detail-title" style="flex:1">Relato</strong><button class="btn" type="button" id="detail-close">Fechar</button></div>
-  <div class="dlg-b"><div class="photos" id="detail-photos"></div><dl class="kv" id="detail-body"></dl></div>
+  <div class="dlg-b"><div class="photos" id="detail-photos"></div><dl class="kv" id="detail-body"></dl><div id="detail-hist"></div></div>
 </dialog>
 
 <div id="tip" role="tooltip"></div>
@@ -1119,9 +1123,25 @@
     $('detail-body').innerHTML = f.filter(([k, v]) => k === '__sec' || !(opt.includes(k) && !v))
       .map(([k, v]) => k === '__sec' ? `<div class="sec">${esc(v)}</div>` : `<dt>${esc(k)}</dt><dd>${esc(v || '—')}</dd>`).join('');
     $('detail').showModal();
-    loadPhotos(o);
+    loadPhotos(o); loadHistory(o);
   }
   $('detail-close').addEventListener('click', () => $('detail').close());
+  async function loadHistory(o) {
+    const box = $('detail-hist'); const head = '<div class="hist-sec">Histórico de alterações</div>';
+    box.innerHTML = head + '<div class="ph-empty">Carregando histórico…</div>';
+    let data = null, error = null;
+    try { ({ data, error } = await sb.from('occurrence_history').select('changed_at,changed_by,device_name,action,field,old_value,new_value')
+      .eq('company_id', companyId).eq('occurrence_id', o.id).order('changed_at', { ascending: false }).limit(500)); } catch (e) { error = e; }
+    if (!$('detail').open) return;
+    if (error) { box.innerHTML = head + '<div class="ph-empty">Não foi possível carregar o histórico.</div>'; return; }
+    if (!data || !data.length) { box.innerHTML = head + '<div class="ph-empty">Nenhuma alteração registrada para este relato.</div>'; return; }
+    const quando = (t) => new Date(t).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+    box.innerHTML = head + '<ul class="hist">' + data.map(h => {
+      const who = esc(h.changed_by || '—') + (h.device_name ? ' (' + esc(h.device_name) + ')' : '');
+      const what = h.field ? `<b>${esc(h.field)}:</b> ${esc(h.old_value || '—')} → ${esc(h.new_value || '—')}` : '';
+      return `<li><div class="when">${quando(h.changed_at)} · ${who} · ${esc(h.action || '')}</div>${what ? '<div>' + what + '</div>' : ''}</li>`;
+    }).join('') + '</ul>';
+  }
   async function loadPhotos(o) {
     const box = $('detail-photos'); const pi = photoInfo(o); const antes = pi.antes, depois = pi.depois;
     const col = (title, list, urls) => `<div><h3>${title}${list.length > 1 ? ' · ' + list.length + ' fotos' : ''}</h3>${list.length
