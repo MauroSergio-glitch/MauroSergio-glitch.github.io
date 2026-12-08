@@ -369,6 +369,8 @@
           <div class="legend"><span><i style="background:var(--good)"></i>Resolvido</span><span><i style="background:var(--warning)"></i>No prazo</span><span><i style="background:var(--critical)"></i>Vencido</span></div>
           <div id="b-risco"></div></div>
       </div>
+      <div class="card"><h2>Hierarquia de controles (ISO 45001 · 8.1.2)</h2><div class="sub">Ações por nível, do mais eficaz (eliminação) ao menos eficaz (EPI)</div>
+        <div id="b-hier"></div><div class="sub" id="hier-res" style="margin-top:10px"></div></div>
     </section>
 
     <section class="view" id="v-causas">
@@ -960,6 +962,11 @@
       }
     }
     $('matrix').innerHTML = h + '</div>';
+    const HIER = ['1. Eliminação', '2. Substituição', '3. Controle de engenharia', '4. Controle administrativo', '5. EPI'];
+    const hk = (v) => { const m = String(v || '').trim().match(/^([1-5])/); return m ? HIER[+m[1] - 1] : ''; };
+    hbars('b-hier', HIER.map(h => ({ label: h, n: f.filter(o => hk(o.control_hierarchy) === h).length })), { total: f.filter(o => hk(o.control_hierarchy)).length });
+    const semH = f.filter(o => o._resolved && !hk(o.control_hierarchy)).length, epi = f.filter(o => hk(o.control_hierarchy) === HIER[4]).length, com = f.filter(o => hk(o.control_hierarchy)).length;
+    $('hier-res').innerHTML = `<b>${nf.format(com)}</b> relato(s) com hierarquia informada · <span class="${semH ? 'bad' : ''}">${nf.format(semH)} resolvido(s) sem hierarquia</span>` + (com ? ` · ${pf.format(epi * 100 / com)}% só com EPI` : '');
     $('mx-res').innerHTML = `<b>${nf.format(n)}</b> relato(s) avaliado(s) na matriz · <span class="${f.length - n ? 'bad' : ''}">${nf.format(f.length - n)} sem score</span> · score médio <b>${n ? pf.format(soma / n) : '—'}</b>`;
   }
 
@@ -1109,7 +1116,7 @@
       sec('Causa'),
       ['Causa principal', o.cause], ['Categoria da causa (6M)', o.cause_category], ['Causa secundária', o.secondary_cause],
       sec('Plano de ação (CAPA)'),
-      ['Ação imediata', o.immediate_action], ['Ação preventiva', o.preventive_action], ['Responsável', o.responsible], ['Setor responsável', o.responsible_sector],
+      ['Ação imediata', o.immediate_action], ['Ação preventiva', o.preventive_action], ['Hierarquia de controle', o.control_hierarchy], ['Responsável', o.responsible], ['Setor responsável', o.responsible_sector],
       ['Prazo', br(o.deadline) + (o._late ? ` (vencido há ${o._atraso} dia(s))` : '')], ['Status', o._st], ['Data de conclusão', o.completed_at ? br(o.completed_at) : ''],
       ['Descrição da solução', o.solution_description], ['Observações', o.action_notes],
       sec('Validação'),
@@ -1118,7 +1125,7 @@
       sec('Registro'),
       ['Aparelho', o.device_name], ['Nº no aparelho', o.local_id ?? '—'], ['Enviado à nuvem em', o.created_at ? new Date(o.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '']
     ];
-    const opt = ['Condição climática', 'Categoria da causa (6M)', 'Causa secundária', 'Data de conclusão', 'Observações', 'Aparelho', 'Situação encontrada', 'Enviado à nuvem em'];
+    const opt = ['Hierarquia de controle', 'Condição climática', 'Categoria da causa (6M)', 'Causa secundária', 'Data de conclusão', 'Observações', 'Aparelho', 'Situação encontrada', 'Enviado à nuvem em'];
     $('detail-title').textContent = o.title || 'Relato';
     $('detail-body').innerHTML = f.filter(([k, v]) => k === '__sec' || !(opt.includes(k) && !v))
       .map(([k, v]) => k === '__sec' ? `<div class="sec">${esc(v)}</div>` : `<dt>${esc(k)}</dt><dd>${esc(v || '—')}</dd>`).join('');
