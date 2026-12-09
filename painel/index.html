@@ -153,6 +153,14 @@
   .alist li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 8px 10px; border-radius: 8px; background: var(--plane); border-left: 4px solid var(--warning); font-size: 13px; }
   .alist li[data-id] { cursor: pointer; }
   .alist li.venc { border-left-color: var(--critical); }
+  .metas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 8px; }
+  @media (max-width: 900px) { .metas { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 560px) { .metas { grid-template-columns: 1fr; } }
+  .meta { border: 1px solid var(--ring); border-left: 4px solid var(--mc); border-radius: 10px; padding: 10px 12px; }
+  .meta .mt { font-size: 13px; color: var(--ink2); }
+  .meta .mv { font-size: 24px; font-weight: 700; margin: 2px 0; }
+  .meta .ms { font-size: 12px; display: flex; justify-content: space-between; gap: 8px; }
+  .meta .ms b { color: var(--mc); }
   .alist li.ok { border-left-color: var(--good); }
   .alist li[data-id]:hover { filter: brightness(.97); }
   .alist .t { font-weight: 600; flex: 1 1 200px; min-width: 0; }
@@ -340,6 +348,7 @@
         <div class="card"><h2>Dentro do prazo</h2><div class="sub">Relatos que não estão vencidos</div><div class="gauge" id="g-prazo"></div></div>
         <div class="card"><h2>Crítico + alto resolvidos</h2><div class="sub">Resolvidos entre os de risco crítico ou alto</div><div class="gauge" id="g-ca"></div></div>
       </div>
+      <div class="card mb"><h2>Metas de SST (ISO 45001 · 6.2)</h2><div class="sub">Valores sugeridos — aguardando aprovação da liderança · calculados com os filtros atuais</div><div class="metas" id="metas"></div></div>
       <div class="card mb"><h2><span class="bad">▲</span> Prazos que pedem atenção</h2><div class="sub" id="att-sub">—</div><ul class="alist two" id="l-att"></ul></div>
       <div class="grid2">
         <div class="card"><h2>Comparativo mês a mês</h2><div class="sub" id="mes-l">—</div>
@@ -873,7 +882,40 @@
     if (fsOn) refit();
   }
 
+  // Metas sugeridas — altere os valores aqui quando a liderança aprovar.
+  const METAS = [
+    { id: 'prazo', t: 'Ações concluídas no prazo', alvo: 90, tipo: 'min', un: '%' },
+    { id: 'venc', t: 'Relatos vencidos em aberto', alvo: 0, tipo: 'max', un: '' },
+    { id: 'tempo', t: 'Tempo médio de resolução', alvo: 15, tipo: 'max', un: ' dias' },
+    { id: 'efic', t: 'Resolvidos com eficácia verificada', alvo: 80, tipo: 'min', un: '%' },
+    { id: 'ehs', t: 'Resolvidos com validação do EHS', alvo: 100, tipo: 'min', un: '%' },
+    { id: 'proat', t: 'Relatos proativos (desvios e quase acidentes)', alvo: 70, tipo: 'min', un: '%' },
+  ];
+  function renderMetas(f) {
+    const resd = f.filter(o => o._resolved);
+    const comDatas = resd.filter(o => o._cp && o._dl);
+    const tr = f.map(o => o._resDias).filter(v => v != null);
+    const pct = (a, b) => b ? a * 100 / b : null;
+    const val = {
+      prazo: { v: pct(comDatas.filter(o => o._cp <= o._dl).length, comDatas.length), n: comDatas.length, base: 'resolvidos com data de conclusão' },
+      venc: { v: f.filter(o => o._late).length, n: f.length, base: 'relatos no período' },
+      tempo: { v: tr.length ? tr.reduce((a, b) => a + b, 0) / tr.length : null, n: tr.length, base: 'resolvidos com data de conclusão' },
+      efic: { v: pct(resd.filter(o => o._st === 'Eficaz').length, resd.length), n: resd.length, base: 'resolvidos' },
+      ehs: { v: pct(resd.filter(o => o.ehs_validation).length, resd.length), n: resd.length, base: 'resolvidos' },
+      proat: { v: pct(f.filter(o => /^(leve|desvio)/.test(norm(o.level))).length, f.length), n: f.length, base: 'relatos no período' },
+    };
+    $('metas').innerHTML = METAS.map(m => {
+      const r = val[m.id]; const has = r.v != null && r.n > 0;
+      const ok = has && (m.tipo === 'min' ? r.v >= m.alvo : r.v <= m.alvo);
+      const c = !has ? 'var(--ink2)' : ok ? 'var(--good)' : 'var(--critical)';
+      const lab = !has ? '— Sem dados' : ok ? '✓ Meta atingida' : '✗ Fora da meta';
+      const fmt = (x) => m.un === '%' ? pf.format(x) + '%' : (m.un ? pf.format(x) + m.un : nf.format(x));
+      const alvo = (m.tipo === 'min' ? '≥ ' : '≤ ') + (m.un === '%' ? m.alvo + '%' : m.alvo + m.un);
+      return `<div class="meta" style="--mc:${c}" data-tip="${esc(m.t)}<br>Base: ${nf.format(r.n)} ${esc(r.base)}"><div class="mt">${esc(m.t)}</div><div class="mv">${has ? fmt(r.v) : '—'}</div><div class="ms"><span>Meta ${alvo}</span><b>${lab}</b></div></div>`;
+    }).join('');
+  }
   function renderGeral(f, base) {
+    renderMetas(f);
     const total = f.length, res = f.filter(o => o._resolved).length, late = f.filter(o => o._late).length;
     const noprazo = f.filter(o => o._sit === 'No prazo').length;
     const ca = f.filter(o => o._risk === 'CRÍTICO' || o._risk === 'ALTO'); const caRes = ca.filter(o => o._resolved).length;
