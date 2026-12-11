@@ -345,7 +345,7 @@
       <div class="tiles" id="tiles"></div>
       <div class="grid3">
         <div class="card"><h2>Taxa de resolução</h2><div class="sub">Concluídos ou eficazes sobre o total</div><div class="gauge" id="g-res"></div></div>
-        <div class="card"><h2>Dentro do prazo</h2><div class="sub">Relatos que não estão vencidos</div><div class="gauge" id="g-prazo"></div></div>
+        <div class="card"><h2>Dentro do prazo</h2><div class="sub" id="prazo-sub">Relatos que não estão vencidos</div><div class="gauge" id="g-prazo"></div></div>
         <div class="card"><h2>Crítico + alto resolvidos</h2><div class="sub">Resolvidos entre os de risco crítico ou alto</div><div class="gauge" id="g-ca"></div></div>
       </div>
       <div class="card mb"><h2>Metas de SST (ISO 45001 · 6.2)</h2><div class="sub">Valores sugeridos — aguardando aprovação da liderança · calculados com os filtros atuais</div><div class="metas" id="metas"></div></div>
@@ -388,8 +388,8 @@
         <div class="card"><h2>Categoria da causa (6M)</h2><div class="sub">Mão de obra, máquina, método, material, meio ambiente, medida</div><div id="b-6m"></div></div>
       </div>
       <div class="grid2">
-        <div class="card"><h2>Principais causas</h2><div class="sub">Top 8</div><div id="b-causa"></div></div>
-        <div class="card"><h2>Causas secundárias</h2><div class="sub">Top 8</div><div id="b-causa2"></div></div>
+        <div class="card"><h2>Principais causas</h2><div class="sub" id="causa-sub">Top 8</div><div id="b-causa"></div></div>
+        <div class="card"><h2>Causas secundárias</h2><div class="sub" id="causa2-sub">Top 8</div><div id="b-causa2"></div></div>
       </div>
       <div class="grid2">
         <div class="card"><h2>Categoria da situação encontrada</h2><div class="sub">Quantidade por categoria</div><div id="b-sitcat"></div></div>
@@ -410,7 +410,7 @@
     </section>
 
     <section class="view" id="v-resp">
-      <div class="card mb"><h2>Carga por responsável pela resolução</h2><div class="sub">Passe o mouse para ver o tempo médio de resolução de cada um</div>
+      <div class="card mb"><h2>Carga por responsável pela resolução</h2><div class="sub">Passe o mouse para ver o tempo médio de resolução de cada um</div><div class="sub" id="resp-note"></div>
         <div class="legend"><span><i style="background:var(--good)"></i>Resolvido</span><span><i style="background:var(--warning)"></i>No prazo</span><span><i style="background:var(--critical)"></i>Vencido</span></div>
         <div id="b-resp"></div></div>
       <div class="grid2">
@@ -841,7 +841,7 @@
     box.innerHTML = list.slice(0, max).map(o => {
       const d = o._late ? `${nf.format(o._atraso)} dia(s) de atraso` : o._paraVencer != null ? (o._paraVencer === 0 ? 'vence hoje' : `vence em ${o._paraVencer} dia(s)`) : o._resolved ? 'resolvido' : 'sem prazo';
       const dup = o._dups && o._dups.length > 1 ? `<span class="dup" title="Relatos com o mesmo texto, local, responsável e prazo">repetido ×${o._dups.length} · nº ${o._dups.map(x => x._num ?? '—').join(', ')}</span>` : '';
-      return `<li class="${o._late ? 'venc' : o._resolved ? 'ok' : ''}" data-id="${esc(o.id)}"><span class="t">${esc(o.title || o.description || 'Relato')}</span>${dup}
+      return `<li class="${o._late ? 'venc' : o._resolved ? 'ok' : ''}" data-id="${esc(o.id)}"><span class="t"><b>${o._num != null ? 'nº ' + o._num : 'Provisório'}</b> · ${esc(o.title || o.description || 'Relato')}</span>${dup}
         ${riskTag(o.risk)}<span class="muted">${esc(o.location || o.sector || '—')}</span><span class="muted">Resp.: ${esc(o.responsible || '—')}</span>
         <span class="muted">Prazo: ${br(o.deadline)}</span><span class="d">${d}</span></li>`;
     }).join('') + (list.length > max ? `<li><span class="t muted">+ ${list.length - max} outro(s) — veja a aba Pendências.</span></li>` : '');
@@ -939,6 +939,7 @@
       tile('Último relato', ult ? ult.toLocaleDateString('pt-BR') : '—', 'data da ocorrência mais recente', 'var(--seq3)', 'sm');
     gauge('g-res', pct(res, total), `${nf.format(res)} de ${nf.format(total)}`);
     gauge('g-prazo', pct(total - late, total), `${nf.format(total - late)} de ${nf.format(total)}`);
+    $('prazo-sub').textContent = `Não vencidos: ${nf.format(res)} resolvido(s) + ${nf.format(total - res - late)} em aberto dentro do prazo · ${nf.format(late)} vencido(s)`;
     gauge('g-ca', pct(caRes, ca.length), ca.length ? `${nf.format(caRes)} de ${nf.format(ca.length)}` : 'nenhum crítico/alto no período');
     const vencList = f.filter(o => o._late).sort((a, b) => b._atraso - a._atraso);
     const proxList = v3.sort((a, b) => a._paraVencer - b._paraVencer);
@@ -1016,8 +1017,16 @@
   function renderCausas(f) {
     hbars('b-tipo', groupBy(f, o => o.type, 'Não informado'), { total: f.length });
     hbars('b-6m', groupBy(f, o => o.cause_category, 'Não informada'), { total: f.length });
-    hbars('b-causa', groupBy(f, o => o.cause, 'Não informada', 8), { total: f.length });
-    hbars('b-causa2', groupBy(f, o => o.secondary_cause, '', 8), { total: f.length });
+    const cAll = groupBy(f, o => o.cause, 'Não informada'), c2All = groupBy(f, o => o.secondary_cause, '');
+    const pick = (all) => { let top = all.slice(0, 8); const ni = all.find(i => i.label === 'Não informada'); if (ni && !top.includes(ni)) top = [...top.slice(0, 7), ni]; return top; };
+    const cTop = pick(cAll), c2Top = c2All.slice(0, 8);
+    hbars('b-causa', cTop, { total: f.length });
+    hbars('b-causa2', c2Top, { total: f.length });
+    const shown = (l) => l.reduce((a, i) => a + i.n, 0);
+    const ni = cAll.find(i => i.label === 'Não informada');
+    $('causa-sub').textContent = `Top 8 · ${nf.format(shown(cTop))} de ${nf.format(f.length)} relatos` + (shown(cTop) < f.length ? ` (${nf.format(f.length - shown(cTop))} em outras causas)` : '') + (ni ? ` · ${nf.format(ni.n)} sem causa informada` : '');
+    const sem2 = f.length - shown(c2All);
+    $('causa2-sub').textContent = `Top 8 · ${nf.format(shown(c2Top))} de ${nf.format(f.length)} relatos` + (shown(c2Top) < shown(c2All) ? ` (${nf.format(shown(c2All) - shown(c2Top))} em outras causas)` : '') + (sem2 ? ` · ${nf.format(sem2)} sem causa secundária` : '');
     hbars('b-sitcat', groupBy(f, o => o._sitCat, 'Não informada'), { total: f.length });
     hbars('b-sit', groupBy(f, o => o._sitItem, '', 8), { total: f.length });
   }
@@ -1031,6 +1040,8 @@
     const items = groupBy(f, o => o.responsible, 'Sem responsável', 15, true);
     items.forEach(i => { const t = i.list.map(o => o._resDias).filter(v => v != null); if (t.length) i.extra = `Tempo médio de resolução: ${pf.format(t.reduce((a, b) => a + b, 0) / t.length)} dia(s)`; });
     hbars('b-resp', items, { total: f.length });
+    const rs = f.filter(o => o._resolved), comData = rs.filter(o => o._resDias != null).length;
+    $('resp-note').textContent = rs.length ? `Tempo médio calculado em ${nf.format(comData)} de ${nf.format(rs.length)} relato(s) resolvido(s)` + (rs.length > comData ? ` — os outros ${nf.format(rs.length - comData)} não têm data de conclusão registrada (o app só passou a gravar essa data em 07/12/2026).` : '.') : '';
     hbars('b-rel', groupBy(f, o => o.collaborator, 'Não informado', 10), { total: f.length });
     hbars('b-dev', groupBy(f, o => o.device_name, 'Não informado', 10), { total: f.length });
   }
@@ -1056,10 +1067,10 @@
   function renderPend(f) {
     const list = f.filter(o => o._open);
     $('pend-sub').textContent = `${nf.format(list.length)} relato(s) em aberto · ${nf.format(list.filter(o => o._late).length)} vencido(s) — clique em um relato para ver os detalhes`;
-    const C = [['_atraso', 'Dias atraso'], ['deadline', 'Prazo'], ['_risk', 'Risco'], ['title', 'Relato'], ['location', 'Local'], ['collaborator', 'Relatado por'], ['responsible', 'Responsável'], ['_st', 'Status'], ['_sit', 'Situação']];
+    const C = [['_num', 'Nº'], ['_atraso', 'Dias atraso'], ['deadline', 'Prazo'], ['_risk', 'Risco'], ['title', 'Relato'], ['location', 'Local'], ['collaborator', 'Relatado por'], ['responsible', 'Responsável'], ['_st', 'Status'], ['_sit', 'Situação']];
     const sorted = sortList(list, pendSort);
     $('t-pend').innerHTML = `<thead><tr>${C.map(([k, l]) => `<th data-k="${k}">${l}${pendSort.k === k ? (pendSort.dir > 0 ? ' ↑' : ' ↓') : ''}</th>`).join('')}</tr></thead><tbody>${
-      sorted.length ? sorted.map(o => `<tr class="click" data-id="${esc(o.id)}"><td class="${o._atraso ? 'late' : ''}">${o._atraso ? nf.format(o._atraso) : '—'}</td><td class="${o._late ? 'late' : ''}">${br(o.deadline)}</td>
+      sorted.length ? sorted.map(o => `<tr class="click" data-id="${esc(o.id)}"><td>${esc(o._num ?? 'Provisório')}</td><td class="${o._atraso ? 'late' : ''}">${o._atraso ? nf.format(o._atraso) : '—'}</td><td class="${o._late ? 'late' : ''}">${br(o.deadline)}</td>
         <td>${riskTag(o.risk)}</td><td>${esc(o.title || '—')}</td><td>${esc(o.location || '—')}</td><td>${esc(o.collaborator || '—')}</td><td>${esc(o.responsible || '—')}</td><td>${esc(o._st)}</td><td>${sitPill(o)}</td></tr>`).join('')
       : `<tr><td colspan="${C.length}" class="empty">Nenhuma pendência com os filtros atuais. ✓</td></tr>`}</tbody>`;
     $('t-pend').querySelectorAll('th').forEach(th => th.onclick = () => { const k = th.dataset.k; pendSort = { k, dir: pendSort.k === k ? -pendSort.dir : (k === '_atraso' ? -1 : 1) }; renderPend(f); });
