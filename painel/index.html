@@ -619,6 +619,7 @@
     const t = today0();
     rows = all.map(o0 => {
       const o = { ...o0 }; NAME_FIELDS.forEach(k => { if (o[k] != null) o[k] = nice(o[k]); });
+      o._num = o.report_number != null ? o.report_number : null;
       const st = statusKey(o.status);
       const resolved = st === 'Concluído' || st === 'Eficaz';
       const open = st === 'Pendente' || st === 'Em tratativa';
@@ -671,7 +672,7 @@
     if (S.sector && String(o.sector || '').trim() !== S.sector) return false;
     const has = (v, q) => !q || norm(v).includes(norm(q));
     if (!has(o.responsible, S.resp) || !has(o.collaborator, S.rel) || !has(o.supervisor_validator_name, S.sup) || !has(o.ehs_validator_name, S.ehs) || !has(o.device_name, S.dev)) return false;
-    if (S.idn && String(o.local_id ?? '') !== S.idn.trim()) return false;
+    if (S.idn && String(o._num ?? '') !== S.idn.trim().replace(/^n[ºo°]?\s*/i, '')) return false;
     if (S.q) {
       const hay = norm([o.title, o.description, o.location, o.sector, o.collaborator, o.responsible, o.responsible_sector, o.cause, o.secondary_cause, o.cause_category, o.situation, o.type, o.immediate_action, o.preventive_action, o.solution_description].join(' '));
       if (!hay.includes(norm(S.q))) return false;
@@ -839,7 +840,7 @@
     if (group) list = groupSame(list);
     box.innerHTML = list.slice(0, max).map(o => {
       const d = o._late ? `${nf.format(o._atraso)} dia(s) de atraso` : o._paraVencer != null ? (o._paraVencer === 0 ? 'vence hoje' : `vence em ${o._paraVencer} dia(s)`) : o._resolved ? 'resolvido' : 'sem prazo';
-      const dup = o._dups && o._dups.length > 1 ? `<span class="dup" title="Relatos com o mesmo texto, local, responsável e prazo">repetido ×${o._dups.length} · nº ${o._dups.map(x => x.local_id ?? '—').join(', ')}</span>` : '';
+      const dup = o._dups && o._dups.length > 1 ? `<span class="dup" title="Relatos com o mesmo texto, local, responsável e prazo">repetido ×${o._dups.length} · nº ${o._dups.map(x => x._num ?? '—').join(', ')}</span>` : '';
       return `<li class="${o._late ? 'venc' : o._resolved ? 'ok' : ''}" data-id="${esc(o.id)}"><span class="t">${esc(o.title || o.description || 'Relato')}</span>${dup}
         ${riskTag(o.risk)}<span class="muted">${esc(o.location || o.sector || '—')}</span><span class="muted">Resp.: ${esc(o.responsible || '—')}</span>
         <span class="muted">Prazo: ${br(o.deadline)}</span><span class="d">${d}</span></li>`;
@@ -1106,7 +1107,7 @@
   }
 
   let sortT = { k: 'occurred_at', dir: -1 }, page = 0; const PAGE = 25;
-  const COLS = [['occurred_at', 'Data'], ['local_id', 'Nº'], ['title', 'Relato'], ['location', 'Local'], ['sector', 'Setor'], ['level', 'Nível'], ['_risk', 'Risco'],
+  const COLS = [['occurred_at', 'Data'], ['_num', 'Nº'], ['title', 'Relato'], ['location', 'Local'], ['sector', 'Setor'], ['level', 'Nível'], ['_risk', 'Risco'],
     ['_st', 'Status'], ['responsible', 'Responsável'], ['deadline', 'Prazo'], ['_fotos', 'Fotos']];
   function renderTable(f) {
     const sorted = sortList(f, sortT);
@@ -1114,7 +1115,7 @@
     const slice = sorted.slice(page * PAGE, page * PAGE + PAGE);
     $('table-sub').textContent = `${nf.format(f.length)} relato(s) com os filtros atuais — clique em um relato para ver os detalhes`;
     $('table').innerHTML = `<thead><tr>${COLS.map(([k, l]) => `<th data-k="${k}">${l}${sortT.k === k ? (sortT.dir > 0 ? ' ↑' : ' ↓') : ''}</th>`).join('')}</tr></thead><tbody>${
-      slice.length ? slice.map(o => `<tr class="click" data-id="${esc(o.id)}"><td>${br(o.occurred_at)}</td><td>${esc(o.local_id ?? '—')}</td><td>${esc(o.title || '—')}</td><td>${esc(o.location || '—')}</td><td>${esc(o.sector || '—')}</td>
+      slice.length ? slice.map(o => `<tr class="click" data-id="${esc(o.id)}"><td>${br(o.occurred_at)}</td><td>${esc(o._num ?? 'Provisório')}</td><td>${esc(o.title || '—')}</td><td>${esc(o.location || '—')}</td><td>${esc(o.sector || '—')}</td>
         <td>${esc(levelName(o.level))}</td><td>${riskTag(o.risk)}</td><td>${esc(o._st)}${o._late ? ' <span class="pill" style="color:var(--critical)">Vencido</span>' : ''}</td><td>${esc(o.responsible || '—')}</td>
         <td class="${o._late ? 'late' : ''}">${br(o.deadline)}</td><td class="cam">${photoCount(o)}</td></tr>`).join('')
       : `<tr><td colspan="${COLS.length}" class="empty">Nenhum relato com os filtros atuais.</td></tr>`}</tbody>`;
@@ -1151,7 +1152,7 @@
     const sec = (t) => ['__sec', t];
     const f = [
       sec('Ocorrência'),
-      ['Data', br(o.occurred_at) + (o.occurred_time ? ' às ' + o.occurred_time : '')], ['Relato / perigo', o.title], ['Descrição', o.description],
+      ['Nº do relato', o._num != null ? 'nº ' + o._num : 'Provisório · aguardando envio'], ['Data', br(o.occurred_at) + (o.occurred_time ? ' às ' + o.occurred_time : '')], ['Relato / perigo', o.title], ['Descrição', o.description],
       ['Tipo', o.type], ['Nível (Bird)', levelName(o.level)], ['Grau de risco', riskLabel(o._risk) || o.risk],
       ['Probabilidade × Severidade', o.probability && o.severity ? `${o.probability} × ${o.severity} = ${o.score ?? o.probability * o.severity}` : '—'],
       ['Situação encontrada', o.situation], ['Condição climática', o.climate], ['Setor', o.sector], ['Local', o.location], ['Relatado por', o.collaborator],
@@ -1161,15 +1162,22 @@
       ['Ação imediata', o.immediate_action], ['Ação preventiva', o.preventive_action], ['Hierarquia de controle', o.control_hierarchy], ['Responsável', o.responsible], ['Setor responsável', o.responsible_sector],
       ['Prazo', br(o.deadline) + (o._late ? ` (vencido há ${o._atraso} dia(s))` : '')], ['Status', o._st], ['Data de conclusão', o.completed_at ? br(o.completed_at) : ''],
       ['Descrição da solução', o.solution_description], ['Observações', o.action_notes],
+      sec('Investigação do incidente (ISO 45001 · 10.2)'),
+      ['Participantes da investigação', o.investigation_participants], ['Por que aconteceu (5 porquês)', o.investigation_whys], ['Causa raiz', o.investigation_root_cause],
+      ['Conclusão da investigação', o.investigation_conclusion], ['Data da investigação', o.investigation_date], ['Avaliação de riscos revisada', o.investigation_risk_reviewed ? 'Sim' : ''],
+      sec('CAT — Comunicação de Acidente de Trabalho'),
+      ['Situação da CAT', o.cat_status], ['Número da CAT', o.cat_number], ['Data de emissão da CAT', o.cat_date], ['Justificativa (CAT não se aplica)', o.cat_justification],
       sec('Validação'),
       ['Avaliação de eficácia', o.effectiveness], ['Validação do supervisor', valid(o.supervisor_validation, o.supervisor_validator_name)],
       ['Validação do EHS', valid(o.ehs_validation, o.ehs_validator_name)], ['Evidência (foto)', yes(o.evidence)],
       sec('Registro'),
-      ['Aparelho', o.device_name], ['Nº no aparelho', o.local_id ?? '—'], ['Enviado à nuvem em', o.created_at ? new Date(o.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '']
+      ['Aparelho', o.device_name], ['Enviado à nuvem em', o.created_at ? new Date(o.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '']
     ];
-    const opt = ['Hierarquia de controle', 'Condição climática', 'Categoria da causa (6M)', 'Causa secundária', 'Data de conclusão', 'Observações', 'Aparelho', 'Situação encontrada', 'Enviado à nuvem em'];
+    const opt = ['Participantes da investigação', 'Por que aconteceu (5 porquês)', 'Causa raiz', 'Conclusão da investigação', 'Data da investigação', 'Avaliação de riscos revisada', 'Situação da CAT', 'Número da CAT', 'Data de emissão da CAT', 'Justificativa (CAT não se aplica)', 'Hierarquia de controle', 'Condição climática', 'Categoria da causa (6M)', 'Causa secundária', 'Data de conclusão', 'Observações', 'Aparelho', 'Situação encontrada', 'Enviado à nuvem em'];
     $('detail-title').textContent = o.title || 'Relato';
-    $('detail-body').innerHTML = f.filter(([k, v]) => k === '__sec' || !(opt.includes(k) && !v))
+    const kept = f.filter(([k, v]) => k === '__sec' || !(opt.includes(k) && !v));
+    const vis = kept.filter((r, i) => r[0] !== '__sec' || (kept[i + 1] && kept[i + 1][0] !== '__sec'));
+    $('detail-body').innerHTML = vis
       .map(([k, v]) => k === '__sec' ? `<div class="sec">${esc(v)}</div>` : `<dt>${esc(k)}</dt><dd>${esc(v || '—')}</dd>`).join('');
     $('detail').showModal();
     loadPhotos(o); loadHistory(o);
@@ -1205,10 +1213,10 @@
   // ---------- CSV ----------
   $('btn-csv').addEventListener('click', () => {
     const list = sortList(filtered(), sortT);
-    const head = ['Data','Hora','Nº no aparelho','Relato','Descrição','Tipo','Nível (Bird)','Risco','Probabilidade','Severidade','Score','Causa','Categoria 6M','Causa secundária','Situação','Clima','Setor','Local','Relatado por','Responsável','Setor responsável','Status','Situação do prazo','Prazo','Dias de atraso','Conclusão','Ação imediata','Ação preventiva','Solução','Observações','Eficácia','Validação supervisor','Validador supervisor','Validação EHS','Validador EHS','Evidência','Fotos antes','Foto depois','Aparelho'];
+    const head = ['Data','Hora','Nº do relato','Relato','Descrição','Tipo','Nível (Bird)','Risco','Probabilidade','Severidade','Score','Causa','Categoria 6M','Causa secundária','Situação','Clima','Setor','Local','Relatado por','Responsável','Setor responsável','Status','Situação do prazo','Prazo','Dias de atraso','Conclusão','Ação imediata','Ação preventiva','Solução','Observações','Eficácia','Validação supervisor','Validador supervisor','Validação EHS','Validador EHS','Evidência','Fotos antes','Foto depois','Aparelho'];
     const cell = (v) => { const s = String(v ?? '').replace(/\r?\n/g, ' '); return /[;"]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const yes = (b) => b ? 'Sim' : 'Não';
-    const lines = [head.join(';')].concat(list.map(o => { const pi = photoInfo(o); return [br(o.occurred_at), o.occurred_time, o.local_id, o.title, o.description, o.type, levelName(o.level), riskLabel(o._risk) || o.risk, o.probability, o.severity, o.score, o.cause, o.cause_category, o.secondary_cause, o.situation, o.climate, o.sector, o.location, o.collaborator, o.responsible, o.responsible_sector, o._st, o._sit, br(o.deadline), o._atraso || '', o.completed_at ? br(o.completed_at) : '', o.immediate_action, o.preventive_action, o.solution_description, o.action_notes, o.effectiveness, yes(o.supervisor_validation), o.supervisor_validator_name, yes(o.ehs_validation), o.ehs_validator_name, yes(o.evidence), pi.antes.length, pi.depois.length ? 'Sim' : 'Não', o.device_name].map(cell).join(';'); }));
+    const lines = [head.join(';')].concat(list.map(o => { const pi = photoInfo(o); return [br(o.occurred_at), o.occurred_time, o._num ?? 'Provisório', o.title, o.description, o.type, levelName(o.level), riskLabel(o._risk) || o.risk, o.probability, o.severity, o.score, o.cause, o.cause_category, o.secondary_cause, o.situation, o.climate, o.sector, o.location, o.collaborator, o.responsible, o.responsible_sector, o._st, o._sit, br(o.deadline), o._atraso || '', o.completed_at ? br(o.completed_at) : '', o.immediate_action, o.preventive_action, o.solution_description, o.action_notes, o.effectiveness, yes(o.supervisor_validation), o.supervisor_validator_name, yes(o.ehs_validation), o.ehs_validator_name, yes(o.evidence), pi.antes.length, pi.depois.length ? 'Sim' : 'Não', o.device_name].map(cell).join(';'); }));
     const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
     a.download = `painel-sst-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
