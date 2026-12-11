@@ -320,7 +320,7 @@
           <div><label for="a-sup">Validador supervisor</label><input id="a-sup" type="search" list="dl-sup" autocomplete="off"></div>
           <div><label for="a-ehs">Validador EHS</label><input id="a-ehs" type="search" list="dl-ehs" autocomplete="off"></div>
           <div><label for="a-dev">Aparelho</label><input id="a-dev" type="search" list="dl-dev" autocomplete="off"></div>
-          <div><label for="a-id">Nº do relato no aparelho</label><input id="a-id" type="search" autocomplete="off" placeholder="Ex.: 12"></div>
+          <div><label for="a-id">Nº do relato</label><input id="a-id" type="search" autocomplete="off" placeholder="Ex.: 12"></div>
         </div>
         <datalist id="dl-resp"></datalist><datalist id="dl-rel"></datalist><datalist id="dl-sup"></datalist><datalist id="dl-ehs"></datalist><datalist id="dl-dev"></datalist>
       </details>
@@ -438,7 +438,7 @@
     </section>
 
     <section class="view" id="v-fotos">
-      <div class="card"><h2>Antes e depois</h2><div class="sub">Relatos do período com foto — os que já têm a foto de resolvido aparecem primeiro. Clique para ver os detalhes.</div>
+      <div class="card"><h2>Antes e depois</h2><div class="sub">Todos os relatos do período que têm pelo menos uma foto (antes ou depois) — os que já têm a foto do depois aparecem primeiro. Quando falta uma das fotos, o cartão indica qual. Clique para ver os detalhes.</div>
         <div id="gallery"></div><div class="pager" id="gal-pager"></div></div>
     </section>
 
@@ -1104,9 +1104,9 @@
     const pages = Math.ceil(withPhotos.length / GAL); galPage = Math.min(galPage, pages - 1);
     const slice = withPhotos.slice(galPage * GAL, galPage * GAL + GAL);
     const card = (o, urls) => { const pi = photoInfo(o); const a = pi.antes[0], d = pi.depois[0];
-      const fig = (lab, pth) => `<figure>${pth && urls[pth] ? `<img src="${esc(urls[pth])}" alt="${lab}" loading="lazy">` : `<div class="noimg">${pth ? 'Carregando…' : (lab === 'Antes' ? 'Sem foto' : 'Ainda não resolvido')}</div>`}<figcaption>${lab}${lab === 'Antes' && pi.antes.length > 1 ? ' · ' + pi.antes.length + ' fotos' : ''}</figcaption></figure>`;
+      const fig = (lab, pth) => `<figure>${pth && urls[pth] ? `<img src="${esc(urls[pth])}" alt="${lab}" loading="lazy">` : `<div class="noimg">${pth ? 'Carregando…' : (lab === 'Antes' ? 'Sem foto do antes' : (o._resolved ? 'Resolvido sem foto do depois' : 'Ainda não resolvido'))}</div>`}<figcaption>${lab}${lab === 'Antes' && pi.antes.length > 1 ? ' · ' + pi.antes.length + ' fotos' : ''}</figcaption></figure>`;
       return `<div class="gcard" data-id="${esc(o.id)}"><div class="gpair">${fig('Antes', a)}${fig('Depois', d)}</div>
-        <div class="gmeta"><b>${esc(o.title || o.description || 'Relato')}</b><span>${br(o.occurred_at)} · ${esc(o.location || o.sector || '—')} · ${esc(o._st)}</span></div></div>`; };
+        <div class="gmeta"><b>${o._num != null ? 'nº ' + o._num : 'Provisório'} · ${esc(o.title || o.description || 'Relato')}</b><span>${br(o.occurred_at)} · ${esc(o.location || o.sector || '—')} · ${esc(o._st)}${d && !o._resolved ? ' · foto do depois já anexada, relato ainda em aberto' : ''}</span></div></div>`; };
     const draw = (u) => { el.innerHTML = '<div class="gal">' + slice.map(o => card(o, u[photoInfo(o).bucket] || {})).join('') + '</div>'; };
     draw({});
     $('gal-pager').innerHTML = pages > 1 ? `<button class="btn" id="gp-prev" ${galPage ? '' : 'disabled'}>Anterior</button><span>Página ${galPage + 1} de ${pages} · ${nf.format(withPhotos.length)} relato(s) com foto</span><button class="btn" id="gp-next" ${galPage < pages - 1 ? '' : 'disabled'}>Próxima</button>` : `<span>${nf.format(withPhotos.length)} relato(s) com foto</span>`;
