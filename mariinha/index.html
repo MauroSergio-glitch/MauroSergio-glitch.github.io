@@ -221,6 +221,14 @@ footer a{color:var(--gold)}
 .drawer footer p{color:var(--muted);font-size:14px;margin:0 0 14px}
 .drawer .send{width:100%;justify-content:center}
 .drawer .send[aria-disabled="true"]{opacity:.45;pointer-events:none}
+.drawer .copy-order{width:100%;justify-content:center;margin-top:10px;background:var(--surface);border:1.5px solid var(--gold);color:var(--plum)}
+.drawer .copy-order:hover{background:var(--gold-soft)}
+.drawer .copy-order[disabled]{opacity:.45;cursor:not-allowed}
+.drawer .copy-hint{background:var(--pine-soft);border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);border-radius:14px;padding:11px 14px;color:var(--plum);font-size:14.5px;line-height:1.5;margin:12px 0 0}
+.drawer .copy-hint b{color:var(--wine)}
+.drawer .copy-feedback{color:var(--wa-dark);font-weight:600;font-size:15px;margin:10px 0 0}
+.drawer .copy-feedback[hidden]{display:none}
+@media (prefers-color-scheme:dark){.drawer .copy-feedback{color:#7fd6a4}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto}}
 </style>
 </head>
@@ -348,6 +356,12 @@ footer a{color:var(--gold)}
     <div class="bag-pay" id="bagPay" hidden></div>
     <p>A disponibilidade e a entrega são combinadas no WhatsApp. O pagamento no Pix só acontece depois que a Maria Aparecida confirmar seu pedido.</p>
     <a class="btn btn-wa send" id="sendBag" href="#" aria-disabled="true">Enviar pedido no WhatsApp</a>
+    <button class="btn copy-order" id="copyBag" type="button" disabled>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      <span id="copyBagLabel">Copiar pedido</span>
+    </button>
+    <p class="copy-hint">Se o botão do WhatsApp não abrir aqui dentro do Instagram, toque em <b>Copiar pedido</b>, abra o WhatsApp da Mariinha no número <b>24 99944-9895</b> e cole a mensagem na conversa.</p>
+    <p class="copy-feedback" id="copyFeedback" role="status" aria-live="polite" hidden></p>
   </footer>
 </aside>
 
@@ -387,7 +401,30 @@ var state = {cat:"Todas", q:"", sort:"relevancia", bag:{}};
 
 function money(v){return v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});}
 function waLink(text){return "https://api.whatsapp.com/send?phone="+WA+"&text="+encodeURIComponent(text);}
-function payLine(subtotal,total){return subtotal>=INSTALLMENT_MIN ? "Forma de pagamento: 2x de "+money(total/2)+" sem juros no Pix (metade no pedido, metade em 30 dias)." : "Forma de pagamento: Pix à vista.";}
+function payLine(subtotal,total){return subtotal>=INSTALLMENT_MIN ? "*Forma de pagamento:* 2x de "+money(total/2)+" sem juros no Pix (metade no pedido, metade em 30 dias)." : "*Forma de pagamento:* Pix à vista.";}
+function orderMessage(entries,subtotal,total){
+  var blocks=entries.map(function(e,i){
+    var lines=[
+      "🛍️ *PEDIDO "+(i+1)+"*",
+      "• *Nome:* "+e.p.name,
+      "• *Código:* "+e.p.code,
+      "• *Quantidade:* "+e.qty,
+      "• *Preço:* "+money(e.p.price)+(e.qty>1?" cada":"")
+    ];
+    if(e.qty>1) lines.push("• *Subtotal deste item:* "+money(e.qty*e.p.price));
+    lines.push("🖼️ *Foto da peça:*");
+    lines.push(e.p.url);
+    return lines.join("\n");
+  });
+  return "Olá, Mariinha! Tudo bem?\nVi o seu catálogo Rommanel e quero fazer este pedido:\n\n"+
+    "━━━━━━━━━━━━━━\n"+blocks.join("\n\n━━━━━━━━━━━━━━\n")+"\n━━━━━━━━━━━━━━\n\n"+
+    "🧾 *RESUMO DO PEDIDO*\n"+
+    "• Subtotal das peças: "+money(subtotal)+"\n"+
+    "• Taxa de entrega: "+money(DELIVERY_FEE)+"\n"+
+    "• *Total do pedido: "+money(total)+"*\n"+
+    payLine(subtotal,total)+"\n\n"+
+    "Você pode, por gentileza, confirmar a disponibilidade e me passar as orientações para o pagamento via Pix e a entrega? Agradeço desde já!";
+}
 function esc(s){return s.replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
 
 var chipsEl=document.getElementById("chips"), gridEl=document.getElementById("grid");
@@ -412,7 +449,7 @@ function render(){
   if(state.sort==="maior") list=list.slice().sort(function(a,b){return b.price-a.price;});
   if(!list.length){gridEl.innerHTML='<p class="empty">Nenhuma peça encontrada. Tente outra busca ou chame a Mariinha no WhatsApp.</p>';return;}
   gridEl.innerHTML=list.map(function(p){
-    var msg="Olá, Mariinha! Tudo bem?\nVi o seu catálogo Rommanel e tenho interesse nesta peça:\n\n"+p.name+" (código "+p.code+") — "+money(p.price)+"\nFoto da peça: "+p.url+"\n\nSubtotal: "+money(p.price)+"\nTaxa de entrega: "+money(DELIVERY_FEE)+"\nTotal do pedido: "+money(p.price+DELIVERY_FEE)+"\n"+payLine(p.price,p.price+DELIVERY_FEE)+"\n\nVocê pode, por gentileza, confirmar a disponibilidade e me passar as orientações para o pagamento via Pix e a entrega? Agradeço desde já!";
+    var msg=orderMessage([{p:p,qty:1}],p.price,p.price+DELIVERY_FEE);
     var inBag=state.bag[p.code]>0;
     return '<article class="card">'+
       '<img src="'+p.img+'" alt="'+esc(p.name)+'" loading="lazy">'+
@@ -432,6 +469,7 @@ function render(){
 
 /* bag */
 var drawer=document.getElementById("drawer"), overlay=document.getElementById("overlay");
+var currentBagMsg="";
 function bagEntries(){return Object.keys(state.bag).map(function(code){
   var p=PRODUCTS.filter(function(x){return x.code===code;})[0];
   return {p:p, qty:state.bag[code]};});}
@@ -466,14 +504,51 @@ function renderBag(){
     Array.prototype.forEach.call(box.querySelectorAll("[data-rem]"),function(b){b.onclick=function(){delete state.bag[b.dataset.rem];renderBag();render();};});
   }
   var send=document.getElementById("sendBag");
+  var copyBtn=document.getElementById("copyBag");
   if(entries.length){
-    var lines=entries.map(function(e,i){return (i+1)+". "+(e.qty>1?e.qty+"x ":"")+e.p.name+" (código "+e.p.code+") — "+money(e.qty*e.p.price)+"\n   Foto da peça: "+e.p.url;});
-    var msg="Olá, Mariinha! Tudo bem?\nVi o seu catálogo Rommanel e tenho interesse nestas peças:\n\n"+lines.join("\n")+"\n\nSubtotal: "+money(subtotal)+"\nTaxa de entrega: "+money(DELIVERY_FEE)+"\nTotal do pedido: "+money(total)+"\n"+payLine(subtotal,total)+"\n\nVocê pode, por gentileza, confirmar a disponibilidade e me passar as orientações para o pagamento via Pix e a entrega? Agradeço desde já!";
+    var msg=orderMessage(entries,subtotal,total);
+    currentBagMsg=msg;
     send.href=waLink(msg); send.setAttribute("aria-disabled","false");
-  }else{send.href="#";send.setAttribute("aria-disabled","true");}
+    copyBtn.disabled=false;
+  }else{currentBagMsg="";send.href="#";send.setAttribute("aria-disabled","true");copyBtn.disabled=true;}
 }
 function openBag(){drawer.classList.add("open");overlay.classList.add("open");drawer.setAttribute("aria-hidden","false");}
 function closeBag(){drawer.classList.remove("open");overlay.classList.remove("open");drawer.setAttribute("aria-hidden","true");}
+function copyTextFallback(text){
+  var ta=document.createElement("textarea");
+  ta.value=text; ta.setAttribute("readonly","");
+  ta.style.position="fixed"; ta.style.top="0"; ta.style.left="0"; ta.style.opacity="0";
+  document.body.appendChild(ta);
+  ta.focus(); ta.select(); ta.setSelectionRange(0,text.length);
+  var ok=false;
+  try{ok=document.execCommand("copy");}catch(e){ok=false;}
+  document.body.removeChild(ta);
+  return ok;
+}
+var copyResetTimer=null;
+document.getElementById("copyBag").onclick=function(){
+  if(!currentBagMsg) return;
+  var label=document.getElementById("copyBagLabel");
+  var feedback=document.getElementById("copyFeedback");
+  function done(ok){
+    if(ok){
+      label.textContent="Pedido copiado ✓";
+      feedback.hidden=false;
+      feedback.textContent="Pronto! Agora abra o WhatsApp da Mariinha (24 99944-9895) e cole a mensagem na conversa.";
+    }else{
+      label.textContent="Copiar pedido";
+      feedback.hidden=false;
+      feedback.textContent="Não foi possível copiar automaticamente. Tire uma foto da sacola ou chame a Mariinha no WhatsApp 24 99944-9895.";
+    }
+    if(copyResetTimer) clearTimeout(copyResetTimer);
+    copyResetTimer=setTimeout(function(){label.textContent="Copiar pedido";},4000);
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(currentBagMsg).then(function(){done(true);},function(){done(copyTextFallback(currentBagMsg));});
+  }else{
+    done(copyTextFallback(currentBagMsg));
+  }
+};
 document.getElementById("openBag").onclick=openBag;
 document.getElementById("closeBag").onclick=closeBag;
 overlay.onclick=closeBag;
