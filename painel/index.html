@@ -1049,11 +1049,14 @@
     const n = f.length, sup = f.filter(o => o.supervisor_validation).length, ehs = f.filter(o => o.ehs_validation).length, evi = f.filter(o => o.evidence).length;
     const res = f.filter(o => o._resolved); const semEhs = res.filter(o => !o.ehs_validation);
     const efic = f.filter(o => norm(o.effectiveness) === 'eficaz').length;
+    const comRet = res.filter(o => o.feedback_method && o.feedback_date).length, anon = f.filter(o => o.is_anonymous === true).length;
     $('val-tiles').innerHTML =
       tile('Relatos no período', nf.format(n), '', 'var(--accent)') +
       tile('Avaliados como eficazes', nf.format(efic), `${pct(efic, n)}% do total`, 'var(--good)') +
       tile('Resolvidos sem validação EHS', `<span class="${semEhs.length ? 'bad' : ''}">${nf.format(semEhs.length)}</span>`, `de ${nf.format(res.length)} resolvido(s)`, 'var(--critical)') +
-      tile('Sem evidência (foto)', `<span class="${n - evi ? 'bad' : ''}">${nf.format(n - evi)}</span>`, 'relatos sem foto anexada', 'var(--serious)');
+      tile('Sem evidência (foto)', `<span class="${n - evi ? 'bad' : ''}">${nf.format(n - evi)}</span>`, 'relatos sem foto anexada', 'var(--serious)') +
+      tile('Resolvidos com retorno ao trabalhador', nf.format(comRet), `de ${nf.format(res.length)} resolvido(s) · ISO 45001 5.4 (obrigatório no app desde 11/12/2026)`, 'var(--good)') +
+      tile('Relatos anônimos', nf.format(anon), `${pct(anon, n)}% do total · retorno coletivo (mural/DDS)`, 'var(--accent)');
     gauge('g-sup', pct(sup, n), `${nf.format(sup)} de ${nf.format(n)}`);
     gauge('g-ehs', pct(ehs, n), `${nf.format(ehs)} de ${nf.format(n)}`);
     gauge('g-evi', pct(evi, n), `${nf.format(evi)} de ${nf.format(n)}`);
@@ -1181,10 +1184,12 @@
       sec('Validação'),
       ['Avaliação de eficácia', o.effectiveness], ['Validação do supervisor', valid(o.supervisor_validation, o.supervisor_validator_name)],
       ['Validação do EHS', valid(o.ehs_validation, o.ehs_validator_name)], ['Evidência (foto)', yes(o.evidence)],
+      sec('Participação do trabalhador (ISO 45001 · 5.4)'),
+      ['Relato anônimo', yes(o.is_anonymous === true)], ['Forma do retorno ao trabalhador', o.feedback_method], ['Data do retorno', o.feedback_date],
       sec('Registro'),
       ['Aparelho', o.device_name], ['Enviado à nuvem em', o.created_at ? new Date(o.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '']
     ];
-    const opt = ['Participantes da investigação', 'Por que aconteceu (5 porquês)', 'Causa raiz', 'Conclusão da investigação', 'Data da investigação', 'Avaliação de riscos revisada', 'Situação da CAT', 'Número da CAT', 'Data de emissão da CAT', 'Justificativa (CAT não se aplica)', 'Hierarquia de controle', 'Condição climática', 'Categoria da causa (6M)', 'Causa secundária', 'Data de conclusão', 'Observações', 'Aparelho', 'Situação encontrada', 'Enviado à nuvem em'];
+    const opt = ['Forma do retorno ao trabalhador', 'Data do retorno', 'Participantes da investigação', 'Por que aconteceu (5 porquês)', 'Causa raiz', 'Conclusão da investigação', 'Data da investigação', 'Avaliação de riscos revisada', 'Situação da CAT', 'Número da CAT', 'Data de emissão da CAT', 'Justificativa (CAT não se aplica)', 'Hierarquia de controle', 'Condição climática', 'Categoria da causa (6M)', 'Causa secundária', 'Data de conclusão', 'Observações', 'Aparelho', 'Situação encontrada', 'Enviado à nuvem em'];
     $('detail-title').textContent = o.title || 'Relato';
     const kept = f.filter(([k, v]) => k === '__sec' || !(opt.includes(k) && !v));
     const vis = kept.filter((r, i) => r[0] !== '__sec' || (kept[i + 1] && kept[i + 1][0] !== '__sec'));
@@ -1224,10 +1229,10 @@
   // ---------- CSV ----------
   $('btn-csv').addEventListener('click', () => {
     const list = sortList(filtered(), sortT);
-    const head = ['Data','Hora','Nº do relato','Relato','Descrição','Tipo','Nível (Bird)','Risco','Probabilidade','Severidade','Score','Causa','Categoria 6M','Causa secundária','Situação','Clima','Setor','Local','Relatado por','Responsável','Setor responsável','Status','Situação do prazo','Prazo','Dias de atraso','Conclusão','Ação imediata','Ação preventiva','Solução','Observações','Eficácia','Validação supervisor','Validador supervisor','Validação EHS','Validador EHS','Evidência','Fotos antes','Foto depois','Aparelho'];
+    const head = ['Data','Hora','Nº do relato','Relato','Descrição','Tipo','Nível (Bird)','Risco','Probabilidade','Severidade','Score','Causa','Categoria 6M','Causa secundária','Situação','Clima','Setor','Local','Relatado por','Responsável','Setor responsável','Status','Situação do prazo','Prazo','Dias de atraso','Conclusão','Ação imediata','Ação preventiva','Solução','Observações','Eficácia','Validação supervisor','Validador supervisor','Validação EHS','Validador EHS','Evidência','Fotos antes','Foto depois','Aparelho','Relato anônimo','Forma do retorno','Data do retorno'];
     const cell = (v) => { const s = String(v ?? '').replace(/\r?\n/g, ' '); return /[;"]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const yes = (b) => b ? 'Sim' : 'Não';
-    const lines = [head.join(';')].concat(list.map(o => { const pi = photoInfo(o); return [br(o.occurred_at), o.occurred_time, o._num ?? 'Provisório', o.title, o.description, o.type, levelName(o.level), riskLabel(o._risk) || o.risk, o.probability, o.severity, o.score, o.cause, o.cause_category, o.secondary_cause, o.situation, o.climate, o.sector, o.location, o.collaborator, o.responsible, o.responsible_sector, o._st, o._sit, br(o.deadline), o._atraso || '', o.completed_at ? br(o.completed_at) : '', o.immediate_action, o.preventive_action, o.solution_description, o.action_notes, o.effectiveness, yes(o.supervisor_validation), o.supervisor_validator_name, yes(o.ehs_validation), o.ehs_validator_name, yes(o.evidence), pi.antes.length, pi.depois.length ? 'Sim' : 'Não', o.device_name].map(cell).join(';'); }));
+    const lines = [head.join(';')].concat(list.map(o => { const pi = photoInfo(o); return [br(o.occurred_at), o.occurred_time, o._num ?? 'Provisório', o.title, o.description, o.type, levelName(o.level), riskLabel(o._risk) || o.risk, o.probability, o.severity, o.score, o.cause, o.cause_category, o.secondary_cause, o.situation, o.climate, o.sector, o.location, o.collaborator, o.responsible, o.responsible_sector, o._st, o._sit, br(o.deadline), o._atraso || '', o.completed_at ? br(o.completed_at) : '', o.immediate_action, o.preventive_action, o.solution_description, o.action_notes, o.effectiveness, yes(o.supervisor_validation), o.supervisor_validator_name, yes(o.ehs_validation), o.ehs_validator_name, yes(o.evidence), pi.antes.length, pi.depois.length ? 'Sim' : 'Não', o.device_name, yes(o.is_anonymous === true), o.feedback_method, o.feedback_date].map(cell).join(';'); }));
     const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
     a.download = `painel-sst-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
