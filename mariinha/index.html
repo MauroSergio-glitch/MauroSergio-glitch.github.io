@@ -318,6 +318,16 @@ footer a{color:var(--gold)}
   .drawer .items{padding:14px 14px 4px}
   .drawer footer{padding:16px 14px calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 }
+
+/* Sacola simples para todas as idades */
+.bag-continue-wrap{padding:14px 18px 2px}
+.continue-shopping{width:100%;min-height:52px;border:1.5px solid var(--gold);border-radius:999px;background:transparent;color:var(--plum);font:inherit;font-size:17px;font-weight:700;cursor:pointer}
+.continue-after{margin:0 0 16px}
+.drawer .send{min-height:58px;font-size:18px;font-weight:800;line-height:1.25;padding:14px 18px}
+.drawer .copy-order{width:auto;min-height:42px;margin:12px auto 0;padding:9px 18px;font-size:15px}
+.drawer .copy-hint{text-align:center;margin-top:10px}
+.drawer .subtotal{margin-top:5px;color:var(--plum);font-size:16px}
+@media (max-width:640px){.bag-continue-wrap{padding:14px 14px 2px}}
 </style>
 </head>
 <body>
@@ -436,17 +446,19 @@ footer a{color:var(--gold)}
 <div class="overlay" id="overlay"></div>
 <aside class="drawer" id="drawer" aria-label="Sua sacola" aria-hidden="true">
   <header><h2>Sua sacola</h2><button class="close" id="closeBag" type="button" aria-label="Fechar sacola">✕</button></header>
+  <div class="bag-continue-wrap"><button class="continue-shopping" type="button" data-close-bag>← Continuar escolhendo</button></div>
   <div class="items" id="bagItems"></div>
   <footer>
+    <button class="continue-shopping continue-after" type="button" data-close-bag>← Continuar escolhendo</button>
     <div class="total"><span>Total do pedido</span><b id="bagTotal">R$ 0,00</b></div>
     <div class="bag-pay" id="bagPay" hidden></div>
     <p>A disponibilidade e a entrega são combinadas no WhatsApp. O pagamento no Pix só acontece depois que a Maria Aparecida confirmar seu pedido.</p>
-    <a class="btn btn-wa send" id="sendBag" href="#" aria-disabled="true">Enviar pedido no WhatsApp</a>
+    <a class="btn btn-wa send" id="sendBag" href="#" aria-disabled="true">Enviar pedido para a Mariinha no WhatsApp</a>
     <button class="btn copy-order" id="copyBag" type="button" disabled>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
       <span id="copyBagLabel">Copiar pedido</span>
     </button>
-    <p class="copy-hint">Se o botão do WhatsApp não abrir aqui dentro do Instagram, toque em <b>Copiar pedido</b>, abra o WhatsApp da Mariinha no número <b>24 99944-9895</b> e cole a mensagem na conversa.</p>
+    <p class="copy-hint">Se o WhatsApp não abrir, toque em <b>Copiar pedido</b>.</p>
     <p class="copy-feedback" id="copyFeedback" role="status" aria-live="polite" hidden></p>
   </footer>
 </aside>
@@ -573,7 +585,7 @@ function renderBag(){
   }else{
     box.innerHTML=entries.map(function(e){
       return '<div class="item"><img src="'+e.p.img+'" alt="">'+
-      '<div><h4>'+esc(e.p.name)+'</h4><div class="meta">Cód. '+e.p.code+' · '+money(e.p.price)+'</div>'+
+      '<div><h4>'+esc(e.p.name)+'</h4><div class="meta">Cód. '+e.p.code+' · '+money(e.p.price)+'</div>'+(e.qty>1?'<div class="subtotal">'+e.qty+' × '+money(e.p.price)+' = <b>'+money(e.qty*e.p.price)+'</b></div>':'')+
       '<span class="qty"><button type="button" data-dec="'+e.p.code+'" aria-label="Diminuir quantidade">−</button><span>'+e.qty+'</span><button type="button" data-inc="'+e.p.code+'" aria-label="Aumentar quantidade">+</button></span>'+
       ' <button type="button" class="remove" data-rem="'+e.p.code+'">remover</button>'+
       '</div></div>';
@@ -629,6 +641,7 @@ document.getElementById("copyBag").onclick=function(){
   }
 };
 document.getElementById("openBag").onclick=openBag;
+Array.prototype.forEach.call(document.querySelectorAll("[data-close-bag]"),function(b){b.onclick=closeBag;});
 document.getElementById("closeBag").onclick=closeBag;
 overlay.onclick=closeBag;
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeBag();});
