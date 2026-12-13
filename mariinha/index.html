@@ -306,6 +306,18 @@ footer a{color:var(--gold)}
   .hero h1{font-size:36px}
   .card .body{padding:19px}
 }
+
+/* Sacola: lista completa em fluxo, sem itens escondidos atrás do rodapé */
+.drawer{display:block;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.drawer header{position:sticky;top:0;z-index:2;background:var(--surface)}
+.drawer .items{flex:none;overflow:visible;display:grid;gap:12px;align-content:start;padding:16px 18px 6px}
+.drawer .item{border:1px solid var(--line);border-radius:16px;padding:12px;background:color-mix(in srgb,var(--surface) 88%,#fff 12%)}
+.drawer footer{position:static;border-top:1px solid var(--line);margin-top:10px}
+@media (max-width:640px){
+  .drawer{width:100vw}
+  .drawer .items{padding:14px 14px 4px}
+  .drawer footer{padding:16px 14px calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+}
 </style>
 </head>
 <body>
