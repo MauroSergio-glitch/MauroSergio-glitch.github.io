@@ -43,6 +43,13 @@ header{padding-top:env(safe-area-inset-top,0px) !important;height:calc(3.5rem + 
 div[class*="bottom-16"]{bottom:calc(4rem + env(safe-area-inset-bottom,0px) + 30px) !important;}
 main{padding-top:calc(4.5rem + env(safe-area-inset-top,0px)) !important;}
 </style>
+
+<style id="fit-fix">
+html,body{overflow-x:hidden !important;max-width:100vw;}
+*{overflow-wrap:break-word;}
+img,table{max-width:100% !important;}
+button{white-space:normal !important;}
+</style>
 </head>
   <body class="bg-[#faf6ef] text-[#292524] antialiased selection:bg-[#7f1d1d]/15 selection:text-[#7f1d1d]">
     <div id="root"></div>
